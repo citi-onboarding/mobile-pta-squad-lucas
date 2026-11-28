@@ -16,6 +16,8 @@ export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   headers?: Record<string, string>;
+  /** Session credential, sent as `Authorization: Bearer <credential>`. */
+  credential?: string;
   timeoutMs?: number;
   signal?: AbortSignal;
 };
@@ -28,6 +30,7 @@ async function request<T>(
     method = "GET",
     body,
     headers = {},
+    credential,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     signal,
   } = options;
@@ -48,6 +51,9 @@ async function request<T>(
       headers: {
         Accept: "application/json",
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(credential === undefined
+          ? {}
+          : { Authorization: `Bearer ${credential}` }),
         ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),

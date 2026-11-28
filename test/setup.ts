@@ -24,7 +24,28 @@ jest.mock("@expo-google-fonts/barlow", () => ({
   Barlow_600SemiBold: "Barlow_600SemiBold",
 }));
 
+// In-memory fake of the native secure storage. Tests inspect or seed the
+// backing map through `jest.requireMock("expo-secure-store").__data`.
+jest.mock("expo-secure-store", () => {
+  const data = new Map<string, string>();
+  return {
+    __data: data,
+    getItemAsync: jest.fn(async (key: string) => data.get(key) ?? null),
+    setItemAsync: jest.fn(async (key: string, value: string) => {
+      data.set(key, value);
+    }),
+    deleteItemAsync: jest.fn(async (key: string) => {
+      data.delete(key);
+    }),
+  };
+});
+
 // Every test starts with clean mocks.
 afterEach(() => {
   jest.clearAllMocks();
+});
+
+// ...and an empty secure store.
+afterEach(() => {
+  jest.requireMock("expo-secure-store").__data.clear();
 });

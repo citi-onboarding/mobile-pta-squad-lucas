@@ -125,4 +125,35 @@ describe("httpClient", () => {
 
     await expect(httpClient.get("/ping")).resolves.toBe("pong");
   });
+
+  describe("credential option", () => {
+    it("sends Authorization: Bearer when a credential is given", async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({}));
+
+      await httpClient.get("/auth/me", { credential: "token-123" });
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: "Bearer token-123",
+          }),
+        }),
+      );
+    });
+
+    it("sends no Authorization header without a credential", async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({}));
+
+      await httpClient.post("/auth/login", { email: "a@b.c" });
+
+      const headers = fetchMock.mock.calls[0][1].headers as Record<
+        string,
+        string
+      >;
+      expect(Object.keys(headers).map((k) => k.toLowerCase())).not.toContain(
+        "authorization",
+      );
+    });
+  });
 });
