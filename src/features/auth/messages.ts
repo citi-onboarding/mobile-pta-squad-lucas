@@ -16,5 +16,11 @@ export const messages = {
     "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
   server:
     "O servidor não conseguiu responder corretamente. Tente novamente em instantes.",
+  checking: "Verificando sua sessão…",
+  expired: "Sua sessão expirou. Entre novamente.",
+  unverified: "Não foi possível verificar sua sessão.",
+  retry: "Tentar novamente",
+  signOut: "Sair",
+  greeting: (firstName: string) => `Olá, ${firstName}`,
   managerOnly: "Este app é exclusivo para a gerência.",
 } as const;

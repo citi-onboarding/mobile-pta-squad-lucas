@@ -1,5 +1,7 @@
 import { httpClient } from "@/services/http";
 
+import { isSessionUser, type SessionUser } from "@/services/session";
+
 import { isSignInResponse, type SignInResponse } from "./guards";
 
 /** The backend answered with success but not with the agreed shape. */
@@ -18,6 +20,14 @@ export const authService = {
       client: "mobile",
     });
     if (!isSignInResponse(response)) throw new ContractError();
+    return response;
+  },
+
+  async me(credential: string): Promise<SessionUser> {
+    const response = await httpClient.get<unknown>("/api/v1/auth/me", {
+      credential,
+    });
+    if (!isSessionUser(response)) throw new ContractError();
     return response;
   },
 

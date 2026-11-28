@@ -1,20 +1,71 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { sessionStore } from "@/services/session";
+import { HttpError } from "@/services/http";
+import {
+  sessionStore,
+  type SessionUser,
+  type StoredSession,
+} from "@/services/session";
 
 import { messages } from "../messages";
-import { signInFailureMessage } from "../services/error-messages";
 import { authService } from "../services/auth-service";
+import { signInFailureMessage } from "../services/error-messages";
 
 export type SessionState =
-  { status: "signedOut"; notice: string | null } | { status: "signedIn" };
+  | { status: "checking" }
+  | { status: "signedOut"; notice: string | null }
+  | { status: "signedIn"; user: SessionUser; verifyError: string | null };
+
+/** Best effort: a failure to end the server session is ignored. */
+async function endServerSession(credential: string) {
+  await authService.logout(credential).catch(() => undefined);
+}
 
 export function useManagerSession() {
-  const [state, setState] = useState<SessionState>({
-    status: "signedOut",
-    notice: null,
-  });
+  const [state, setState] = useState<SessionState>({ status: "checking" });
   const [signingIn, setSigningIn] = useState(false);
+
+  const verify = useCallback(async (stored: StoredSession) => {
+    let me: SessionUser;
+    try {
+      me = await authService.me(stored.credential);
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 401) {
+        await sessionStore.clear();
+        setState({ status: "signedOut", notice: messages.expired });
+      } else {
+        setState({
+          status: "signedIn",
+          user: stored.user,
+          verifyError: signInFailureMessage(error),
+        });
+      }
+      return;
+    }
+
+    if (me.role !== "MANAGER") {
+      await endServerSession(stored.credential);
+      await sessionStore.clear();
+      setState({ status: "signedOut", notice: messages.managerOnly });
+      return;
+    }
+    await sessionStore.save({ credential: stored.credential, user: me });
+    setState({ status: "signedIn", user: me, verifyError: null });
+  }, []);
+
+  // Loads the stored session and verifies it. Used on mount and by `retry`.
+  const restore = useCallback(
+    () =>
+      sessionStore.load().then((stored) => {
+        if (stored) return verify(stored);
+        setState({ status: "signedOut", notice: null });
+      }),
+    [verify],
+  );
+
+  useEffect(() => {
+    void restore();
+  }, [restore]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     setSigningIn(true);
@@ -22,13 +73,12 @@ export function useManagerSession() {
     try {
       const { user, accessToken } = await authService.login(email, password);
       if (user.role !== "MANAGER") {
-        // Best effort: the refusal is shown even when the server cannot be reached.
-        await authService.logout(accessToken).catch(() => undefined);
+        await endServerSession(accessToken);
         setState({ status: "signedOut", notice: messages.managerOnly });
         return;
       }
       await sessionStore.save({ credential: accessToken, user });
-      setState({ status: "signedIn" });
+      setState({ status: "signedIn", user, verifyError: null });
     } catch (error) {
       setState({ status: "signedOut", notice: signInFailureMessage(error) });
     } finally {
@@ -36,5 +86,12 @@ export function useManagerSession() {
     }
   }, []);
 
-  return { state, signingIn, signIn };
+  const signOut = useCallback(async () => {
+    const stored = await sessionStore.load();
+    if (stored) await endServerSession(stored.credential);
+    await sessionStore.clear();
+    setState({ status: "signedOut", notice: null });
+  }, []);
+
+  return { state, signingIn, signIn, signOut, retry: restore };
 }

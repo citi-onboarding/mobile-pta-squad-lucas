@@ -88,7 +88,7 @@ States: `checking`, `signedOut` (with an optional notice: expired or refused), `
 
 ### D8. Template cleanup
 
-`src/features/example` is deleted, `src/app/index.tsx` points at `ManagerApp`, and `AGENTS.md` "Repository conventions" describes the DistriLux manager app (dropping the "template consumed by other projects" line and the example-feature line). No other template text is rewritten in this change.
+`src/features/example` is deleted, `src/app/index.tsx` points at `ManagerApp`, and `AGENTS.md` "Repository conventions" describes the DistriLux manager app (dropping the "template consumed by other projects" line and the example-feature line). Documentation that points at files of the deleted example (`CONTRIBUTING.md`, `docs/conventions/testing.md`, `docs/architecture/overview.md`, `docs/architecture/folder-structure.md`, `docs/architecture/decisions.md`) is updated to point at real files of `src/features/auth`, without rewriting anything else (decided by João, 2026-11-28).
 
 ### D9. Tests
 

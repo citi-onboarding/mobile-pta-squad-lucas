@@ -28,12 +28,12 @@
 
 ## 4. Cycle 3 — restore, home and sign-out (spec: Session restore, Home greeting, Sign-out)
 
-- [ ] 4.1 Red: developer writes tests for every scenario of the three requirements (loading, valid, `401` expired notice, role changed, offline notice with "Tentar novamente" and its retry, "Olá, Fernanda", sign-out with `204`, with no connectivity, and back after sign-out); add placeholders
-- [ ] 4.2 Run the narrowest command and confirm every new test fails on its assertion
-- [ ] 4.3 Obtain explicit confirmation before Green
-- [ ] 4.4 Green: implement the restore and sign-out paths, the home, and point `src/app/index.tsx` at `ManagerApp`; delete `src/features/example`; rerun the tests
-- [ ] 4.5 Obtain explicit confirmation before Refactor
-- [ ] 4.6 Refactor or record why none is needed; rerun the tests
+- [x] 4.1 Red: developer writes tests for every scenario of the three requirements (loading, valid, `401` expired notice, role changed, offline notice with "Tentar novamente" and its retry, "Olá, Fernanda", sign-out with `204`, with no connectivity, and back after sign-out); add placeholders
+- [x] 4.2 Run the narrowest command and confirm every new test fails on its assertion
+- [x] 4.3 Obtain explicit confirmation before Green (João, 2026-11-28)
+- [x] 4.4 Green: implement the restore and sign-out paths, the home, and point `src/app/index.tsx` at `ManagerApp`; delete `src/features/example`; rerun the tests
+- [x] 4.5 Obtain explicit confirmation before Refactor (João, 2026-11-28)
+- [x] 4.6 Refactor or record why none is needed; rerun the tests Done: mount effect and `retry` now share one `restore` (load, then verify or signedOut) in `useManagerSession`.
 
 ## 5. Consolidation
 

@@ -131,7 +131,7 @@ Every request to the portal backend that requires a session SHALL carry the stor
 
 ### Requirement: Session restore
 
-When the app opens with a stored session, it SHALL check it with the server before deciding what to show, showing only a loading indicator with an accessible label while it checks.
+When the app opens with a stored session, it SHALL check it with the server before deciding what to show, showing only a loading indicator, announced to assistive technologies as "Verificando sua sessão…", while it checks.
 
 - Valid session of a manager: the home is shown with the identity returned by the server, which replaces the stored one.
 - Session rejected (`401`): the stored credential and identity are removed and the sign-in form shows "Sua sessão expirou. Entre novamente.".
@@ -146,7 +146,7 @@ When the app opens with a stored session, it SHALL check it with the server befo
 #### Scenario: Loading while checking
 
 - **WHEN** the session check is pending
-- **THEN** only a loading indicator is shown, neither the sign-in form nor the home
+- **THEN** only a loading indicator announced as "Verificando sua sessão…" is shown, neither the sign-in form nor the home
 
 #### Scenario: Expired session
 
