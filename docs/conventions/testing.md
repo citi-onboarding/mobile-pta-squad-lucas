@@ -8,12 +8,12 @@ Next to the code it covers, in a `__tests__/` folder — never in a mirrored tre
 far away. Moving a feature must move its tests with it.
 
 ```
-src/features/example/
-├─ hooks/use-post.ts
-└─ __tests__/use-post.test.tsx
+src/features/auth/
+├─ hooks/use-manager-session.ts
+└─ __tests__/session-lifecycle.test.tsx
 ```
 
-Name the file after the subject: `use-post.test.tsx`, `button.test.tsx`,
+Name the file after the subject: `session-lifecycle.test.tsx`, `button.test.tsx`,
 `client.test.ts`. Use `.tsx` whenever the file renders JSX.
 
 ## Always render through `@test/render`
@@ -47,9 +47,9 @@ the service or `fetch` — not the component under test.
 
 The four templates to copy from:
 
-- component + hook together: `src/features/example/__tests__/example-screen.test.tsx`
-- hook in isolation: `src/features/example/__tests__/use-post.test.tsx`
-- service against a mocked network: `src/features/example/__tests__/example-service.test.ts`
+- screen, hook and service together: `src/features/auth/__tests__/sign-in.test.tsx`
+- session lifecycle with a seeded store: `src/features/auth/__tests__/session-lifecycle.test.tsx`
+- service against a mocked network and a fake clock: `src/shared/utils/__tests__/fetch-with-cache.test.ts`
 - pure function: `src/shared/utils/__tests__/strings.test.ts`
 
 ## Mocking the network
@@ -61,9 +61,9 @@ import { jsonResponse, mockFetch } from "@test/mocks/http";
 
 const fetchMock = mockFetch(); // installs the mock and resets it before each test
 
-it("returns the post", async () => {
-  fetchMock.mockResolvedValueOnce(jsonResponse({ id: 1 }));
-  await expect(exampleService.fetchPost(1)).resolves.toEqual({ id: 1 });
+it("ends the server session", async () => {
+  fetchMock.mockResolvedValueOnce(jsonResponse(null, { status: 204 }));
+  await expect(authService.logout("token")).resolves.toBeUndefined();
 });
 ```
 

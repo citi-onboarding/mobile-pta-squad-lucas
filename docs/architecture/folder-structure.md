@@ -11,20 +11,22 @@ nativewind-boilerplate/
 │  │  └─ index.tsx              #   the "/" route — just calls the screen
 │  │
 │  ├─ features/                 # domain modules, isolated from each other (R2)
-│  │  └─ example/               # ⚠️ DELETE when starting your project
+│  │  └─ auth/                  # sign-in, session restore, home, sign-out
 │  │     ├─ components/         #   what draws
-│  │     ├─ hooks/              #   the screen's state
-│  │     ├─ services/           #   the domain's API calls
-│  │     ├─ types.ts            #   the domain's types
+│  │     ├─ hooks/              #   the session lifecycle state
+│  │     ├─ services/           #   the domain's API calls and response guards
+│  │     ├─ messages.ts         #   user-facing texts
 │  │     ├─ __tests__/          #   R7: every feature is born with tests
 │  │     └─ index.ts            #   public API — the only allowed import (R3)
 │  │
 │  ├─ shared/                   # reusable across features
 │  │  ├─ components/            #   UI primitives (Button, …)
-│  │  └─ utils/                 #   pure functions
+│  │  └─ utils/                 #   pure functions, fetchWithCache, clearCachedData
 │  │
 │  ├─ services/                 # the boundary with the outside world
-│  │  └─ http/                  #   client, timeout, error mapping (R5)
+│  │  ├─ http/                  #   client, timeout, error mapping (R5)
+│  │  ├─ session/               #   credential boundary (secure store, memory on web)
+│  │  └─ storage/               #   cached copies (AsyncStorage, offline-data: prefix)
 │  │
 │  ├─ providers/                # composition of the provider tree
 │  ├─ config/                   # typed env, feature flags

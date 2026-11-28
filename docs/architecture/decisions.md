@@ -198,7 +198,7 @@ imported only through its `index.ts` — and enforces it with the core
 `no-restricted-imports` rule.
 
 The barrel is the feature's public API: it is what makes R2 and R3 checkable
-with a path pattern, and what lets `src/features/example/` be deleted as a unit.
+with a path pattern, and what lets a feature folder be deleted as a unit.
 The cost the web boilerplates avoid — bundle size and circular imports through
 re-exports — is smaller here, where Metro bundles per platform and features stay
 small. Aligning would mean rewriting every import and the ESLint config, with no
