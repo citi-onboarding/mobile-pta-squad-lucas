@@ -19,12 +19,12 @@
 
 ## 3. Cycle 2 — removal when the session ends (spec: Cached data ends with the session)
 
-- [ ] 3.1 Red: developer adds tests for selective clearing in `src/services/storage/__tests__/` and, in `src/features/auth/__tests__/`, for copies removed on sign-out (also without connectivity), on `401` restore and on refused role
-- [ ] 3.2 Run the narrowest commands and confirm every new test fails on its assertion
-- [ ] 3.3 Obtain explicit confirmation before Green
-- [ ] 3.4 Green: implement `clearCachedData` and call it from the three session-ending paths of `useManagerSession`; rerun the tests
-- [ ] 3.5 Obtain explicit confirmation before Refactor
-- [ ] 3.6 Refactor or record why none is needed; rerun the tests
+- [x] 3.1 Red: developer adds tests for selective clearing in `src/services/storage/__tests__/` and, in `src/features/auth/__tests__/`, for copies removed on sign-out (also without connectivity), on `401` restore and on refused role
+- [x] 3.2 Run the narrowest commands and confirm every new test fails on its assertion
+- [x] 3.3 Obtain explicit confirmation before Green (João, 2026-11-28)
+- [x] 3.4 Green: implement `clearCachedData` and call it from the three session-ending paths of `useManagerSession`; rerun the tests
+- [x] 3.5 Obtain explicit confirmation before Refactor (João, 2026-11-28)
+- [x] 3.6 Refactor or record why none is needed; rerun the tests Done: `sessionStore.clear()` and the cache discard now live in one `endLocalSession()` used by every session-ending path.
 
 ## 4. Consolidation
 

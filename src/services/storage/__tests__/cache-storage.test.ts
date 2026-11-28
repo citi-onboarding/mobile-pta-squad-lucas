@@ -45,4 +45,19 @@ describe("cacheStorage", () => {
 
     await expect(cacheStorage.read("broken")).resolves.toBeNull();
   });
+
+  describe("clearAll", () => {
+    it("removes every cached copy and nothing else", async () => {
+      await cacheStorage.write("a", entry);
+      await cacheStorage.write("b", entry);
+      await AsyncStorage.setItem("other:value", "kept");
+
+      await cacheStorage.clearAll();
+
+      await expect(cacheStorage.read("a")).resolves.toBeNull();
+      await expect(cacheStorage.read("b")).resolves.toBeNull();
+      expect(await AsyncStorage.getAllKeys()).toEqual(["other:value"]);
+      expect(await AsyncStorage.getItem("other:value")).toBe("kept");
+    });
+  });
 });

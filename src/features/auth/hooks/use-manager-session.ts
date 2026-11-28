@@ -6,6 +6,7 @@ import {
   type SessionUser,
   type StoredSession,
 } from "@/services/session";
+import { clearCachedData } from "@/shared/utils";
 
 import { messages } from "../messages";
 import { authService } from "../services/auth-service";
@@ -15,6 +16,15 @@ export type SessionState =
   | { status: "checking" }
   | { status: "signedOut"; notice: string | null }
   | { status: "signedIn"; user: SessionUser; verifyError: string | null };
+
+/**
+ * Ends the local session: removes the stored session and the cached copies.
+ * A failure to clear the copies never blocks the user.
+ */
+async function endLocalSession() {
+  await sessionStore.clear();
+  await clearCachedData().catch(() => undefined);
+}
 
 /** Best effort: a failure to end the server session is ignored. */
 async function endServerSession(credential: string) {
@@ -31,7 +41,7 @@ export function useManagerSession() {
       me = await authService.me(stored.credential);
     } catch (error) {
       if (error instanceof HttpError && error.status === 401) {
-        await sessionStore.clear();
+        await endLocalSession();
         setState({ status: "signedOut", notice: messages.expired });
       } else {
         setState({
@@ -45,7 +55,7 @@ export function useManagerSession() {
 
     if (me.role !== "MANAGER") {
       await endServerSession(stored.credential);
-      await sessionStore.clear();
+      await endLocalSession();
       setState({ status: "signedOut", notice: messages.managerOnly });
       return;
     }
@@ -74,6 +84,7 @@ export function useManagerSession() {
       const { user, accessToken } = await authService.login(email, password);
       if (user.role !== "MANAGER") {
         await endServerSession(accessToken);
+        await endLocalSession();
         setState({ status: "signedOut", notice: messages.managerOnly });
         return;
       }
@@ -89,7 +100,7 @@ export function useManagerSession() {
   const signOut = useCallback(async () => {
     const stored = await sessionStore.load();
     if (stored) await endServerSession(stored.credential);
-    await sessionStore.clear();
+    await endLocalSession();
     setState({ status: "signedOut", notice: null });
   }, []);
 

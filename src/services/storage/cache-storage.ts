@@ -37,4 +37,11 @@ export const cacheStorage = {
     };
     await AsyncStorage.setItem(PREFIX + key, JSON.stringify(stored));
   },
+
+  /** Removes every cached copy; keys outside the prefix are left alone. */
+  async clearAll(): Promise<void> {
+    const keys = await AsyncStorage.getAllKeys();
+    const cached = keys.filter((key) => key.startsWith(PREFIX));
+    if (cached.length > 0) await AsyncStorage.multiRemove(cached);
+  },
 };
