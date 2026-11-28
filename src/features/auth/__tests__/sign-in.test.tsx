@@ -81,6 +81,16 @@ describe("Sign-in form", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("shows the field labels on screen", async () => {
+    await renderApp();
+
+    await waitFor(() =>
+      expect(screen.queryByText("Comercial")).toBeOnTheScreen(),
+    );
+    expect(screen.queryByText("E-mail")).toBeOnTheScreen();
+    expect(screen.queryByText("Senha")).toBeOnTheScreen();
+  });
+
   it("masks the password and exposes accessible roles and labels", async () => {
     await renderApp();
 

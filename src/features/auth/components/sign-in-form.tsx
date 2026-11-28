@@ -45,6 +45,9 @@ export function SignInForm({ notice, pending, onSubmit }: SignInFormProps) {
       </Text>
 
       <View className="gap-1">
+        <Text className="font-medium text-sm text-ink">
+          {messages.emailLabel}
+        </Text>
         <TextInput
           accessibilityLabel={messages.emailLabel}
           autoCapitalize="none"
@@ -66,6 +69,9 @@ export function SignInForm({ notice, pending, onSubmit }: SignInFormProps) {
       </View>
 
       <View className="gap-1">
+        <Text className="font-medium text-sm text-ink">
+          {messages.passwordLabel}
+        </Text>
         <TextInput
           accessibilityLabel={messages.passwordLabel}
           autoCapitalize="none"

@@ -45,11 +45,21 @@
 - [x] 6.6 Refactor or record why none is needed; rerun the tests — not needed (João, 2026-11-28): the change stays within the session hook and the home notice, with no duplication to remove
 - [x] 6.7 Rerun the consolidation gates and update the change document
 
+## 7. Cycle 5 — visible field labels (spec: Sign-in form; found in the web check, 5.3)
+
+- [x] 7.1 Red: developer writes the test for "Field labels are visible"
+- [x] 7.2 Run the narrowest command and confirm it fails on its assertion
+- [x] 7.3 Obtain explicit confirmation before Green (João, 2026-11-28)
+- [x] 7.4 Green: show the labels above the fields; rerun the tests
+- [x] 7.5 Obtain explicit confirmation before Refactor (João, 2026-11-28)
+- [x] 7.6 Refactor or record why none is needed; rerun the tests — not needed (João, 2026-11-28): two fields in a single form, with different input properties
+- [x] 7.7 Rerun the consolidation gates and update the change document
+
 ## 5. Consolidation
 
 - [x] 5.1 Update the project description in `AGENTS.md` (design D8)
 - [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm run doctor`
-- [ ] 5.3 Check by hand on an Android phone with Expo Go (no Android SDK on the development machine; decided by João, 2026-11-28) against the local backend of `S1-04-auth-roles` and on web, at two screen sizes: manager sign-in, refused seller, reopening, sign-out; record the evidence GIF outside the repository
+- [x] 5.3 Check by hand on an Android phone with Expo Go (no Android SDK on the development machine; decided by João, 2026-11-28) against the local backend of `S1-04-auth-roles` and on web, at two screen sizes: manager sign-in, refused seller, reopening, sign-out; record the evidence GIF outside the repository
 - [x] 5.4 Write `docs/changes/s1-05-manager-app-access.md` from `docs/templates/change.md`, declaring the new native build and the web CORS note
 - [x] 5.5 Evaluate whether an ADR is needed (credential boundary, D2–D3)
 - [ ] 5.6 Obtain explicit confirmation immediately before archiving

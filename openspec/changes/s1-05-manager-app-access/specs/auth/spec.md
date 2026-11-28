@@ -6,12 +6,17 @@ Gives the DistriLux sales manager access to the commercial app with her portal c
 
 ### Requirement: Sign-in form
 
-When no session is active, the app SHALL ask the user to sign in, showing the title "Comercial", the text "Entre com o mesmo e-mail e senha do portal.", a field labelled "E-mail", a masked field labelled "Senha" and a button "Entrar". It MUST NOT offer self-registration or password recovery. Every field and button MUST expose an accessible role and label.
+When no session is active, the app SHALL ask the user to sign in, showing the title "Comercial", the text "Entre com o mesmo e-mail e senha do portal.", a field labelled "E-mail", a masked field labelled "Senha" and a button "Entrar". It MUST NOT offer self-registration or password recovery. Each field label MUST be visible on screen, above its field, whether the field is empty or filled. Every field and button MUST expose an accessible role and label.
 
 #### Scenario: First launch without a session
 
 - **WHEN** the app opens with no stored session
 - **THEN** the sign-in form is shown with the title, the text, both fields and the "Entrar" button, and nothing else of the app is shown
+
+#### Scenario: Field labels are visible
+
+- **WHEN** the sign-in form is shown
+- **THEN** the texts "E-mail" and "Senha" are visible above their fields
 
 #### Scenario: Password is masked and accessible
 
