@@ -40,6 +40,13 @@ jest.mock("expo-secure-store", () => {
   };
 });
 
+// Official in-memory mock of the library, with its own backing store.
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual(
+    "@react-native-async-storage/async-storage/jest/async-storage-mock",
+  ),
+);
+
 // Every test starts with clean mocks.
 afterEach(() => {
   jest.clearAllMocks();
@@ -48,4 +55,10 @@ afterEach(() => {
 // ...and an empty secure store.
 afterEach(() => {
   jest.requireMock("expo-secure-store").__data.clear();
+});
+
+// ...and an empty AsyncStorage.
+afterEach(async () => {
+  const mock = jest.requireMock("@react-native-async-storage/async-storage");
+  await (mock.default ?? mock).clear();
 });
