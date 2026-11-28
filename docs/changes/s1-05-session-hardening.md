@@ -43,7 +43,8 @@ Run on 2026-11-28 with Node 22 (the repository asks for Node 24).
 - Red, `corepack pnpm test -- session-hardening fetch-with-cache-session-end`: `Tests: 9 failed, 1 passed, 10 total`; the passing one ("stores the copy of a query started after the removal") is regression coverage. The storage-failure tests also reported the storage error escaping unhandled.
 - Green: suite `Tests: 106 passed, 106 total`; `typecheck`, `lint` and `format:check` clean.
 - After the refactor: `format:check` clean; `verify` exit 0 with `Test Suites: 14 passed`, `Tests: 106 passed`, `test:tooling` `# pass 18`, `# fail 0`; `test:coverage` all files 94.52% statements, 88.64% branches, 93.15% functions, 98.72% lines; `features/auth/hooks` branches 76.92% (down from 88.88%: some new guard branches have no dedicated test); `build` `Exported: dist`.
-- No manual check was run after this change. Storage failures are simulated in tests only.
+- Web check, automated, rerun after this change on 2026-11-28 (headless Chromium, 390x844 and 1440x900, local backend): 14 of 14 steps passed (sign-in form, empty fields, refused seller, wrong password, manager home, reload, sign-out and browser back), with no page errors. It does not cover the unverified notice or storage failures.
+- No check on a phone was run after this change. Storage failures are simulated in tests only.
 
 ## Related artifacts
 
