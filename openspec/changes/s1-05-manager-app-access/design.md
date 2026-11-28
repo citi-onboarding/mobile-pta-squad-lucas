@@ -61,7 +61,7 @@ _Rejected:_ the client reading `sessionStore` itself with an `authenticated: tru
 
 ### D4. Response validation with hand-written guards
 
-The service checks each response shape with small type guards in the feature (`isSessionUser`, `isSignInResponse`): uuid-shaped `id`, non-empty `name`, `email`, a known `role`, `erpSellerName` string or null, `accessToken` matching `^[A-Za-z0-9_-]{43}$`, `tokenType === "Bearer"`. A mismatch is a contract violation (spec: Response outside the contract).
+The service checks each response shape with small type guards: `isSessionUser`, exported by `src/services/session` and shared with the stored-session check so both apply the same user rules, and `isSignInResponse`, in the feature. They require: uuid-shaped `id`, non-empty `name`, `email`, a known `role`, `erpSellerName` string or null, `accessToken` matching `^[A-Za-z0-9_-]{43}$`, `tokenType === "Bearer"`. A mismatch is a contract violation (spec: Response outside the contract).
 _Rejected:_ adding `zod` as a direct dependency — two shapes do not justify a new dependency; revisit if the indicator payloads grow.
 
 ### D5. Error mapping in the feature

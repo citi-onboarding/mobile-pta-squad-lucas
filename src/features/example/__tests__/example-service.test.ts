@@ -21,7 +21,7 @@ describe("exampleService", () => {
     await expect(exampleService.fetchPost(1)).resolves.toEqual(POST);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://jsonplaceholder.typicode.com/posts/1",
+      "http://api.test/posts/1",
       expect.objectContaining({ method: "GET" }),
     );
   });

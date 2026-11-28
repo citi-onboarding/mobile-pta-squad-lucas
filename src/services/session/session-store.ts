@@ -1,26 +1,15 @@
 import * as SecureStore from "expo-secure-store";
 
-import {
-  SESSION_USER_ROLES,
-  type SessionStore,
-  type StoredSession,
-} from "./types";
+import { isSessionUser } from "./guards";
+import type { SessionStore, StoredSession } from "./types";
 
 const STORAGE_KEY = "distrilux.session";
 
 function isStoredSession(value: unknown): value is StoredSession {
   if (typeof value !== "object" || value === null) return false;
   const { credential, user } = value as Record<string, unknown>;
-  if (typeof credential !== "string" || credential === "") return false;
-  if (typeof user !== "object" || user === null) return false;
-  const u = user as Record<string, unknown>;
   return (
-    typeof u.id === "string" &&
-    typeof u.name === "string" &&
-    typeof u.email === "string" &&
-    typeof u.role === "string" &&
-    (SESSION_USER_ROLES as readonly string[]).includes(u.role) &&
-    (typeof u.erpSellerName === "string" || u.erpSellerName === null)
+    typeof credential === "string" && credential !== "" && isSessionUser(user)
   );
 }
 

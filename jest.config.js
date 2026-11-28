@@ -5,6 +5,7 @@ module.exports = {
   // gesture-handler installs native bindings on mount; without this setup any
   // test that renders GestureHandlerRootView breaks.
   setupFiles: [
+    "<rootDir>/test/env.ts",
     "<rootDir>/node_modules/react-native-gesture-handler/jestSetup.js",
   ],
 

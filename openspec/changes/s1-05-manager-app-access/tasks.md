@@ -18,13 +18,13 @@
 
 ## 3. Cycle 2 — sign-in and manager-only access (spec: Sign-in form, Sign-in submission, Sign-in failure messages, Manager-only access)
 
-- [ ] 3.1 Make `EXPO_PUBLIC_API_URL` required in `src/config/env.ts`, define it in the Jest setup, and document the portal backend and `10.0.2.2` in `.env.example`
-- [ ] 3.2 Red: developer writes `src/features/auth/__tests__/` tests rendering `ManagerApp` through `@test/render`, with `fetch` faked by `@test/mocks/http`, covering every scenario of the four requirements, including request body, trimmed email, absence of `Authorization`, the refused-role logout with the received credential and nothing stored; add placeholders
-- [ ] 3.3 Run the narrowest command and confirm every new test fails on its assertion
-- [ ] 3.4 Obtain explicit confirmation before Green
-- [ ] 3.5 Green: implement the auth service, response guards, error mapping, `useManagerSession` sign-in path and the sign-in form; rerun the tests
-- [ ] 3.6 Obtain explicit confirmation before Refactor
-- [ ] 3.7 Refactor or record why none is needed; rerun the tests
+- [x] 3.1 Make `EXPO_PUBLIC_API_URL` required in `src/config/env.ts`, define it in the Jest setup, and document the portal backend and `10.0.2.2` in `.env.example`
+- [x] 3.2 Red: developer writes `src/features/auth/__tests__/` tests rendering `ManagerApp` through `@test/render`, with `fetch` faked by `@test/mocks/http`, covering every scenario of the four requirements, including request body, trimmed email, absence of `Authorization`, the refused-role logout with the received credential and nothing stored; add placeholders
+- [x] 3.3 Run the narrowest command and confirm every new test fails on its assertion
+- [x] 3.4 Obtain explicit confirmation before Green (João, 2026-11-28)
+- [x] 3.5 Green: implement the auth service, response guards, error mapping, `useManagerSession` sign-in path and the sign-in form; rerun the tests
+- [x] 3.6 Obtain explicit confirmation before Refactor (João, 2026-11-28)
+- [x] 3.7 Refactor or record why none is needed; rerun the tests Done: `isSessionUser` moved to `src/services/session` and shared with the stored-session check; `Field` extraction skipped (only two fields, small gain; João, 2026-11-28).
 
 ## 4. Cycle 3 — restore, home and sign-out (spec: Session restore, Home greeting, Sign-out)
 

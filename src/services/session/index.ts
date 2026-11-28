@@ -1,4 +1,5 @@
 export { sessionStore } from "./session-store";
+export { isSessionUser } from "./guards";
 export { SESSION_USER_ROLES } from "./types";
 export type {
   SessionStore,

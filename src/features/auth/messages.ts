@@ -1,0 +1,20 @@
+export const messages = {
+  title: "Comercial",
+  subtitle: "Entre com o mesmo e-mail e senha do portal.",
+  emailLabel: "E-mail",
+  passwordLabel: "Senha",
+  submit: "Entrar",
+  submitting: "Entrando…",
+  emailRequired: "Informe o e-mail.",
+  passwordRequired: "Informe a senha.",
+  invalidCredentials: "E-mail ou senha incorretos",
+  invalidRequest:
+    "Não foi possível validar os dados. Confira o e-mail e a senha e tente novamente.",
+  tooManyRequests:
+    "Muitas tentativas em pouco tempo. Aguarde um minuto e tente novamente.",
+  network:
+    "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+  server:
+    "O servidor não conseguiu responder corretamente. Tente novamente em instantes.",
+  managerOnly: "Este app é exclusivo para a gerência.",
+} as const;
