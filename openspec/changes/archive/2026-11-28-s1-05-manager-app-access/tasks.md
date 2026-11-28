@@ -62,4 +62,4 @@
 - [x] 5.3 Check by hand on an Android phone with Expo Go (no Android SDK on the development machine; decided by João, 2026-11-28) against the local backend of `S1-04-auth-roles` and on web, at two screen sizes: manager sign-in, refused seller, reopening, sign-out; record the evidence GIF outside the repository
 - [x] 5.4 Write `docs/changes/s1-05-manager-app-access.md` from `docs/templates/change.md`, declaring the new native build and the web CORS note
 - [x] 5.5 Evaluate whether an ADR is needed (credential boundary, D2–D3)
-- [ ] 5.6 Obtain explicit confirmation immediately before archiving
+- [x] 5.6 Obtain explicit confirmation immediately before archiving (João, 2026-11-28)

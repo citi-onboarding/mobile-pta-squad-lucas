@@ -5,7 +5,7 @@ status: in-progress
 owners: []
 tags: [offline, cache, storage, mobile]
 related_adrs: []
-openspec_change: openspec/changes/s1-05-offline-data/
+openspec_change: openspec/changes/archive/2026-11-28-s1-05-offline-data/
 ---
 
 # Offline data
@@ -52,10 +52,10 @@ Run on 2026-11-28 with Node 22 (the repository asks for Node 24); the commands c
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/s1-05-offline-data/proposal.md`
-- Specification: `openspec/changes/s1-05-offline-data/specs/offline-data/spec.md`
-- Design: `openspec/changes/s1-05-offline-data/design.md`
-- Tasks: `openspec/changes/s1-05-offline-data/tasks.md`
+- Proposal: `openspec/changes/archive/2026-11-28-s1-05-offline-data/proposal.md`
+- Specification: `openspec/specs/offline-data/spec.md` (delta: `openspec/changes/archive/2026-11-28-s1-05-offline-data/specs/offline-data/spec.md`)
+- Design: `openspec/changes/archive/2026-11-28-s1-05-offline-data/design.md`
+- Tasks: `openspec/changes/archive/2026-11-28-s1-05-offline-data/tasks.md`
 - Related change: `docs/changes/s1-05-manager-app-access.md`
 - ADRs: none; see the evaluation below. Related: [ADR-0001](../adr/0001-session-credential-boundary.md) (single path that ends the local session).
 

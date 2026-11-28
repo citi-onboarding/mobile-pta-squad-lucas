@@ -5,7 +5,7 @@ status: in-progress
 owners: []
 tags: [auth, session, mobile, security]
 related_adrs: [ADR-0001]
-openspec_change: openspec/changes/s1-05-manager-app-access/
+openspec_change: openspec/changes/archive/2026-11-28-s1-05-manager-app-access/
 ---
 
 # Manager app access
@@ -65,10 +65,10 @@ Run on 2026-11-28 with Node 22 (the repository asks for Node 24).
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/s1-05-manager-app-access/proposal.md`
-- Specification: `openspec/changes/s1-05-manager-app-access/specs/auth/spec.md`
-- Design: `openspec/changes/s1-05-manager-app-access/design.md`
-- Tasks: `openspec/changes/s1-05-manager-app-access/tasks.md`
+- Proposal: `openspec/changes/archive/2026-11-28-s1-05-manager-app-access/proposal.md`
+- Specification: `openspec/specs/auth/spec.md` (delta: `openspec/changes/archive/2026-11-28-s1-05-manager-app-access/specs/auth/spec.md`)
+- Design: `openspec/changes/archive/2026-11-28-s1-05-manager-app-access/design.md`
+- Tasks: `openspec/changes/archive/2026-11-28-s1-05-manager-app-access/tasks.md`
 - Related change: `docs/changes/s1-05-offline-data.md`
 - ADRs: [ADR-0001](../adr/0001-session-credential-boundary.md).
 

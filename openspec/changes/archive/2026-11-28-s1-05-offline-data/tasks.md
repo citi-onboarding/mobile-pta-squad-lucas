@@ -31,4 +31,4 @@
 - [x] 4.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm run doctor`
 - [x] 4.2 Write `docs/changes/s1-05-offline-data.md` from `docs/templates/change.md`, declaring the new native build
 - [x] 4.3 Evaluate whether an ADR is needed (storage boundary and fallback rule)
-- [ ] 4.4 Obtain explicit confirmation immediately before archiving
+- [x] 4.4 Obtain explicit confirmation immediately before archiving (João, 2026-11-28)
