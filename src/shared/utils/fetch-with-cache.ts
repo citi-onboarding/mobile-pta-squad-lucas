@@ -17,10 +17,14 @@ export async function fetchWithCache<T>(
   key: string,
   request: () => Promise<T>,
 ): Promise<CachedResult<T>> {
+  const generation = cacheStorage.generation();
   try {
     const data = await request();
     const fetchedAt = new Date();
-    await cacheStorage.write(key, { data, fetchedAt }).catch(() => undefined);
+    // Data requested before the cache was removed belongs to an ended session.
+    if (generation === cacheStorage.generation()) {
+      await cacheStorage.write(key, { data, fetchedAt }).catch(() => undefined);
+    }
     return { data, fetchedAt, fresh: true };
   } catch (error) {
     if (!(error instanceof HttpError) || !error.isNetworkError) throw error;

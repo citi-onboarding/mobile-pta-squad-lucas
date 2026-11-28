@@ -9,6 +9,7 @@ type HomeProps = {
   name: string;
   verifyError: string | null;
   verifying: boolean;
+  signingOut: boolean;
   onRetry: () => void;
   onSignOut: () => void;
 };
@@ -17,6 +18,7 @@ export function Home({
   name,
   verifyError,
   verifying,
+  signingOut,
   onRetry,
   onSignOut,
 }: HomeProps) {
@@ -33,30 +35,34 @@ export function Home({
         {messages.greeting(firstName)}
       </Text>
 
-      {verifyError ? (
-        <View className="gap-2 rounded-lg bg-surface p-4">
-          {verifying ? null : (
-            <>
-              <Text className="font-medium text-base text-warning">
-                {messages.unverified}
-              </Text>
-              <Text className="font-sans text-base text-ink">
-                {verifyError}
-              </Text>
-            </>
-          )}
-          <Button
-            label={verifying ? messages.retrying : messages.retry}
-            variant="secondary"
-            disabled={verifying}
-            onPress={onRetry}
-          />
-        </View>
-      ) : null}
+      {/* Always mounted, so that the notice is announced when it shows up. */}
+      <View accessibilityLiveRegion="polite">
+        {verifyError ? (
+          <View className="gap-2 rounded-lg bg-surface p-4">
+            {verifying ? null : (
+              <>
+                <Text className="font-medium text-base text-warning">
+                  {messages.unverified}
+                </Text>
+                <Text className="font-sans text-base text-ink">
+                  {verifyError}
+                </Text>
+              </>
+            )}
+            <Button
+              label={verifying ? messages.retrying : messages.retry}
+              variant="secondary"
+              disabled={verifying || signingOut}
+              onPress={onRetry}
+            />
+          </View>
+        ) : null}
+      </View>
 
       <Button
-        label={messages.signOut}
+        label={signingOut ? messages.signingOut : messages.signOut}
         variant="secondary"
+        disabled={signingOut}
         onPress={onSignOut}
       />
     </ScrollView>

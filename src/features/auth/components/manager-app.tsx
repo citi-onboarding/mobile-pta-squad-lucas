@@ -27,6 +27,7 @@ export function ManagerApp() {
         name={state.user.name}
         verifyError={state.verifyError}
         verifying={state.verifying ?? false}
+        signingOut={state.signingOut ?? false}
         onRetry={retry}
         onSignOut={signOut}
       />

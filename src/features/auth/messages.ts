@@ -21,6 +21,9 @@ export const messages = {
   unverified: "Não foi possível verificar sua sessão.",
   retry: "Tentar novamente",
   retrying: "Verificando…",
+  signingOut: "Saindo…",
+  sessionNotSaved:
+    "Não foi possível salvar sua sessão neste aparelho. Tente novamente.",
   signOut: "Sair",
   greeting: (firstName: string) => `Olá, ${firstName}`,
   managerOnly: "Este app é exclusivo para a gerência.",

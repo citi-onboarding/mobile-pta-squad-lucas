@@ -21,6 +21,7 @@ export type SessionState =
       verifyError: string | null;
       /** A check started by `retry` is pending. */
       verifying?: boolean;
+      signingOut?: boolean;
     };
 
 /** Keeps a retry perceivable even when it fails immediately. */
@@ -31,7 +32,8 @@ const MINIMUM_RETRY_MS = 600;
  * A failure to clear the copies never blocks the user.
  */
 async function endLocalSession() {
-  await sessionStore.clear();
+  // A credential that cannot be deleted never blocks the rest of the sign-out.
+  await sessionStore.clear().catch(() => undefined);
   await clearCachedData().catch(() => undefined);
 }
 
@@ -40,11 +42,28 @@ async function endServerSession(credential: string) {
   await authService.logout(credential).catch(() => undefined);
 }
 
+/** A session that cannot be read counts as no session. */
+function loadSession() {
+  return sessionStore.load().catch(() => null);
+}
+
 export function useManagerSession() {
   const [state, setState] = useState<SessionState>({ status: "checking" });
   const [signingIn, setSigningIn] = useState(false);
   // Bumped on sign-out, so that a check still in flight is ignored.
   const signOutCount = useRef(0);
+  // A ref, because two presses can happen before the next render.
+  const signOutPending = useRef(false);
+
+  // Ends a session the server opened but the app will not keep.
+  const rejectSession = useCallback(
+    async (credential: string, notice: string) => {
+      await endServerSession(credential);
+      await endLocalSession();
+      setState({ status: "signedOut", notice });
+    },
+    [],
+  );
 
   const verify = useCallback(
     async (stored: StoredSession, minimumWait?: Promise<void>) => {
@@ -73,21 +92,23 @@ export function useManagerSession() {
 
       const { me } = result;
       if (me.role !== "MANAGER") {
-        await endServerSession(stored.credential);
-        await endLocalSession();
-        setState({ status: "signedOut", notice: messages.managerOnly });
+        await rejectSession(stored.credential, messages.managerOnly);
         return;
       }
-      await sessionStore.save({ credential: stored.credential, user: me });
+      // The stored identity is only a fallback: failing to update it is harmless.
+      await sessionStore
+        .save({ credential: stored.credential, user: me })
+        .catch(() => undefined);
+      if (startedAt !== signOutCount.current) return;
       setState({ status: "signedIn", user: me, verifyError: null });
     },
-    [],
+    [rejectSession],
   );
 
   // Loads the stored session and verifies it. Used on mount and by `retry`.
   const restore = useCallback(
     (minimumWait?: Promise<void>) =>
-      sessionStore.load().then((stored) => {
+      loadSession().then((stored) => {
         if (stored) return verify(stored, minimumWait);
         setState({ status: "signedOut", notice: null });
       }),
@@ -95,6 +116,7 @@ export function useManagerSession() {
   );
 
   const retry = useCallback(() => {
+    if (signOutPending.current) return;
     setState((current) =>
       current.status === "signedIn" ? { ...current, verifying: true } : current,
     );
@@ -107,31 +129,45 @@ export function useManagerSession() {
     void restore();
   }, [restore]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    setSigningIn(true);
-    setState({ status: "signedOut", notice: null });
-    try {
-      const { user, accessToken } = await authService.login(email, password);
-      if (user.role !== "MANAGER") {
-        await endServerSession(accessToken);
-        await endLocalSession();
-        setState({ status: "signedOut", notice: messages.managerOnly });
-        return;
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      setSigningIn(true);
+      setState({ status: "signedOut", notice: null });
+      try {
+        const { user, accessToken } = await authService.login(email, password);
+        if (user.role !== "MANAGER") {
+          await rejectSession(accessToken, messages.managerOnly);
+          return;
+        }
+        try {
+          await sessionStore.save({ credential: accessToken, user });
+        } catch {
+          await rejectSession(accessToken, messages.sessionNotSaved);
+          return;
+        }
+        setState({ status: "signedIn", user, verifyError: null });
+      } catch (error) {
+        setState({ status: "signedOut", notice: signInFailureMessage(error) });
+      } finally {
+        setSigningIn(false);
       }
-      await sessionStore.save({ credential: accessToken, user });
-      setState({ status: "signedIn", user, verifyError: null });
-    } catch (error) {
-      setState({ status: "signedOut", notice: signInFailureMessage(error) });
-    } finally {
-      setSigningIn(false);
-    }
-  }, []);
+    },
+    [rejectSession],
+  );
 
   const signOut = useCallback(async () => {
+    if (signOutPending.current) return;
+    signOutPending.current = true;
     signOutCount.current += 1;
-    const stored = await sessionStore.load();
+    setState((current) =>
+      current.status === "signedIn"
+        ? { ...current, signingOut: true }
+        : current,
+    );
+    const stored = await loadSession();
     if (stored) await endServerSession(stored.credential);
     await endLocalSession();
+    signOutPending.current = false;
     setState({ status: "signedOut", notice: null });
   }, []);
 

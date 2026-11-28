@@ -4,6 +4,9 @@ import type { CachedEntry } from "./types";
 
 const PREFIX = "offline-data:";
 
+// Bumped on every removal, so that older queries can tell they are outdated.
+let generation = 0;
+
 type StoredEntry = { data: unknown; fetchedAt: string };
 
 function isStoredEntry(value: unknown): value is StoredEntry {
@@ -17,6 +20,8 @@ function isStoredEntry(value: unknown): value is StoredEntry {
 }
 
 export const cacheStorage = {
+  generation: () => generation,
+
   /** Reads a copy; a missing, unparsable or malformed value reads as `null`. */
   async read<T>(key: string): Promise<CachedEntry<T> | null> {
     const raw = await AsyncStorage.getItem(PREFIX + key);
@@ -40,6 +45,7 @@ export const cacheStorage = {
 
   /** Removes every cached copy; keys outside the prefix are left alone. */
   async clearAll(): Promise<void> {
+    generation += 1;
     const keys = await AsyncStorage.getAllKeys();
     const cached = keys.filter((key) => key.startsWith(PREFIX));
     if (cached.length > 0) await AsyncStorage.multiRemove(cached);

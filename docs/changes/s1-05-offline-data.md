@@ -48,7 +48,8 @@ Run on 2026-11-28 with Node 22 (the repository asks for Node 24); the commands c
 - `corepack pnpm test:coverage`: 92 passed; all files 94.89% statements, 89.8% branches, 91.8% functions, 98.51% lines; `services/storage` 90.9% / 84.61% / 100% / 100%; `shared/utils` 96% / 88.23% / 85.71% / 100%.
 - `corepack pnpm build`: `Exported: dist`, `Static routes (3)`.
 - `corepack pnpm run doctor`: 20/21 on the first run, failing only on SDK patch versions published after the work began and left to a separate chore pull request by decision of João (19/21 on a later run without network for the bundled-modules list, plus pre-existing React Native Directory notices on `@react-native-masked-view/masked-view` and `expo-modules-core`). Installing the new dependency introduced no failure of its own.
-- **Pending, by João:** the manual Android check is not applicable to a function without a screen; the offline reopening scenario of `docs/changes/s1-05-manager-app-access.md` is the manual evidence, still to be recorded (GIF outside the repository).
+- **Manual evidence:** the function has no screen, so nothing demonstrates the cache on a device; its evidence is the automated tests. The manual check of `docs/changes/s1-05-manager-app-access.md` covered reopening offline (backend stopped, not airplane mode), which exercises the session restore, not this cache. The recorded GIF shows sign-in and sign-out only.
+- Later change `s1-05-session-hardening` stops queries in flight from storing data after the session ends; the counts above predate it.
 
 ## Related artifacts
 
@@ -56,7 +57,7 @@ Run on 2026-11-28 with Node 22 (the repository asks for Node 24); the commands c
 - Specification: `openspec/specs/offline-data/spec.md` (delta: `openspec/changes/archive/2026-11-28-s1-05-offline-data/specs/offline-data/spec.md`)
 - Design: `openspec/changes/archive/2026-11-28-s1-05-offline-data/design.md`
 - Tasks: `openspec/changes/archive/2026-11-28-s1-05-offline-data/tasks.md`
-- Related change: `docs/changes/s1-05-manager-app-access.md`
+- Related changes: `docs/changes/s1-05-manager-app-access.md`, `docs/changes/s1-05-session-hardening.md`
 - ADRs: none; see the evaluation below. Related: [ADR-0001](../adr/0001-session-credential-boundary.md) (single path that ends the local session).
 
 ## Usage
