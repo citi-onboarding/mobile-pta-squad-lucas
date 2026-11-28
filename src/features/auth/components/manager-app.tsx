@@ -26,6 +26,7 @@ export function ManagerApp() {
       <Home
         name={state.user.name}
         verifyError={state.verifyError}
+        verifying={state.verifying ?? false}
         onRetry={retry}
         onSignOut={signOut}
       />

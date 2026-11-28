@@ -35,6 +35,16 @@
 - [x] 4.5 Obtain explicit confirmation before Refactor (João, 2026-11-28)
 - [x] 4.6 Refactor or record why none is needed; rerun the tests Done: mount effect and `retry` now share one `restore` (load, then verify or signedOut) in `useManagerSession`.
 
+## 6. Cycle 4 — retry feedback (spec: Session restore; found in the manual check, 5.3)
+
+- [x] 6.1 Red: developer writes tests for "Retry while the server is still unreachable", "Only one retry at a time" and "Sign-out while a retry is pending"
+- [x] 6.2 Run the narrowest command and confirm every new test fails on its assertion
+- [x] 6.3 Obtain explicit confirmation before Green (João, 2026-11-28)
+- [x] 6.4 Green: implement the verifying state, the minimum duration and the discard of stale results; rerun the tests
+- [x] 6.5 Obtain explicit confirmation before Refactor (João, 2026-11-28)
+- [x] 6.6 Refactor or record why none is needed; rerun the tests — not needed (João, 2026-11-28): the change stays within the session hook and the home notice, with no duplication to remove
+- [x] 6.7 Rerun the consolidation gates and update the change document
+
 ## 5. Consolidation
 
 - [x] 5.1 Update the project description in `AGENTS.md` (design D8)

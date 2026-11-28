@@ -138,6 +138,8 @@ When the app opens with a stored session, it SHALL check it with the server befo
 - Valid session whose role is no longer `MANAGER`: handled as a refused sign-in — the server is asked to end the session, local data is removed and "Este app é exclusivo para a gerência." is shown.
 - Any other failure (no connection, timeout, server error or an answer outside the contract): the home is shown with the stored identity and the notice "Não foi possível verificar sua sessão." with the reason from the sign-in failure messages and a "Tentar novamente" button that checks again. The stored session is kept.
 
+While a check started by "Tentar novamente" is pending, the home SHALL stay, the notice title and reason MUST NOT be shown, and the button SHALL read "Verificando…" and be disabled. This state SHALL last at least 600 milliseconds, so the attempt is perceivable even when it fails immediately. If the check fails again, the notice returns with the reason of the latest failure. Signing out while a check is pending MUST end the session, and the result of that check MUST be ignored.
+
 #### Scenario: Valid session on reopening
 
 - **WHEN** the app reopens with a stored manager session that the server accepts
@@ -167,6 +169,21 @@ When the app opens with a stored session, it SHALL check it with the server befo
 
 - **WHEN** the notice is shown and the user chooses "Tentar novamente" after the server becomes reachable and accepts the session
 - **THEN** the notice disappears and the home stays
+
+#### Scenario: Retry while the server is still unreachable
+
+- **WHEN** the notice is shown and the user chooses "Tentar novamente" while the server cannot be reached
+- **THEN** the button reads "Verificando…" and is disabled, the notice title and reason are hidden for at least 600 milliseconds, and then the notice returns with "Tentar novamente" enabled and the stored session kept
+
+#### Scenario: Only one retry at a time
+
+- **WHEN** a check started by "Tentar novamente" is pending and the user presses the button again
+- **THEN** no additional check is sent
+
+#### Scenario: Sign-out while a retry is pending
+
+- **WHEN** the manager chooses "Sair" while a check started by "Tentar novamente" is pending, and the server later accepts that check
+- **THEN** the sign-in form stays, the home is not shown again and no credential or identity is stored
 
 ### Requirement: Home greeting
 

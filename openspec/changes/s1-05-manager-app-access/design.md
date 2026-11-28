@@ -80,6 +80,9 @@ States: `checking`, `signedOut` (with an optional notice: expired or refused), `
 - **Sign-in:** trims the email, validates required fields locally, `POST /auth/login` with `client: "mobile"`. Manager → `save()`, `signedIn`. Other role → best-effort `POST /auth/logout` with the received credential, nothing saved, refusal. Failures keep `signedOut` with the mapped reason.
 - **Sign-out:** best-effort `POST /auth/logout`, then `clear()` and `signedOut`, regardless of the answer (decided by João).
 
+Retry feedback: while a retry runs, the `signedIn` state is marked as verifying; the home shows only the disabled "Verificando…" button in place of the notice, for at least 600 ms (a connection refusal answers almost instantly, which would otherwise be an invisible change). The mount check keeps its full-screen indicator and has no minimum. Sign-out invalidates any check in flight, so a late result neither changes the state nor saves the session again.
+_Rejected:_ going back to the full-screen indicator on retry — the whole screen would flash. Decided by João after the manual check (2026-11-28).
+
 "Best-effort" means the request is awaited for at most the client timeout and its failure is ignored.
 
 ### D7. Required API URL

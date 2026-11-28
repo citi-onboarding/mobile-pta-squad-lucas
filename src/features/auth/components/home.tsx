@@ -8,11 +8,18 @@ import { messages } from "../messages";
 type HomeProps = {
   name: string;
   verifyError: string | null;
+  verifying: boolean;
   onRetry: () => void;
   onSignOut: () => void;
 };
 
-export function Home({ name, verifyError, onRetry, onSignOut }: HomeProps) {
+export function Home({
+  name,
+  verifyError,
+  verifying,
+  onRetry,
+  onSignOut,
+}: HomeProps) {
   const insets = useSafeAreaInsets();
   const firstName = name.trim().split(/\s+/)[0];
 
@@ -28,13 +35,20 @@ export function Home({ name, verifyError, onRetry, onSignOut }: HomeProps) {
 
       {verifyError ? (
         <View className="gap-2 rounded-lg bg-surface p-4">
-          <Text className="font-medium text-base text-warning">
-            {messages.unverified}
-          </Text>
-          <Text className="font-sans text-base text-ink">{verifyError}</Text>
+          {verifying ? null : (
+            <>
+              <Text className="font-medium text-base text-warning">
+                {messages.unverified}
+              </Text>
+              <Text className="font-sans text-base text-ink">
+                {verifyError}
+              </Text>
+            </>
+          )}
           <Button
-            label={messages.retry}
+            label={verifying ? messages.retrying : messages.retry}
             variant="secondary"
+            disabled={verifying}
             onPress={onRetry}
           />
         </View>

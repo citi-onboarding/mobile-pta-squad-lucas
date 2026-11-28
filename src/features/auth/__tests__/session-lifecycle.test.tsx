@@ -179,6 +179,78 @@ describe("Session restore", () => {
   });
 });
 
+describe("Retry feedback", () => {
+  async function openUnverifiedHome() {
+    await seedSession();
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+    await renderApp();
+    await waitFor(() => expect(screen.queryByText(NOTICE)).toBeOnTheScreen());
+  }
+
+  function pressRetry() {
+    return userEvent.press(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    );
+  }
+
+  it("shows 'Verificando…' disabled and brings the notice back when the retry fails", async () => {
+    await openUnverifiedHome();
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+
+    const startedAt = Date.now();
+    await pressRetry();
+
+    expect(
+      screen.queryByRole("button", { name: "Verificando…" }),
+    ).toBeDisabled();
+    expect(screen.queryByText(NOTICE)).not.toBeOnTheScreen();
+    expect(screen.queryByText(NETWORK_MESSAGE)).not.toBeOnTheScreen();
+    expectHome("Fernanda");
+
+    await waitFor(() => expect(screen.queryByText(NOTICE)).toBeOnTheScreen(), {
+      timeout: 3000,
+    });
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(600);
+    expect(
+      screen.getByRole("button", { name: "Tentar novamente" }),
+    ).toBeEnabled();
+    expect(secureStore.__data.size).toBe(1);
+  });
+
+  it("sends only one check while a retry is pending", async () => {
+    await openUnverifiedHome();
+    fetchMock.mockReturnValueOnce(new Promise(() => undefined));
+
+    await pressRetry();
+    const pending = screen.queryByRole("button", { name: "Verificando…" });
+    expect(pending).toBeOnTheScreen();
+    await userEvent.press(pending!);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores a pending retry result after signing out", async () => {
+    await openUnverifiedHome();
+    let answer: (value: unknown) => void = () => undefined;
+    fetchMock
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      .mockResolvedValueOnce(jsonResponse(null, { status: 204 }));
+
+    await pressRetry();
+    await userEvent.press(screen.getByRole("button", { name: "Sair" }));
+    await waitFor(() =>
+      expect(screen.queryByLabelText("E-mail")).toBeOnTheScreen(),
+    );
+
+    answer(jsonResponse(user()));
+    await new Promise((resolve) => setTimeout(resolve, 800));
+
+    expectSignInForm();
+    expectNoHome();
+    expect(secureStore.__data.size).toBe(0);
+  });
+});
+
 describe("Home greeting", () => {
   it("greets the manager by first name after signing in", async () => {
     fetchMock.mockResolvedValueOnce(

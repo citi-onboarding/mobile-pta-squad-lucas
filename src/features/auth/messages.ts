@@ -20,6 +20,7 @@ export const messages = {
   expired: "Sua sessão expirou. Entre novamente.",
   unverified: "Não foi possível verificar sua sessão.",
   retry: "Tentar novamente",
+  retrying: "Verificando…",
   signOut: "Sair",
   greeting: (firstName: string) => `Olá, ${firstName}`,
   managerOnly: "Este app é exclusivo para a gerência.",
