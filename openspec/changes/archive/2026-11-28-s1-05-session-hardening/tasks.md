@@ -25,4 +25,4 @@
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build`
 - [x] 5.2 Write `docs/changes/s1-05-session-hardening.md` and update the offline-data change summary (review finding 4)
 - [x] 5.3 Evaluate whether an ADR is needed
-- [ ] 5.4 Obtain explicit confirmation immediately before archiving
+- [x] 5.4 Obtain explicit confirmation immediately before archiving (João, 2026-11-28)

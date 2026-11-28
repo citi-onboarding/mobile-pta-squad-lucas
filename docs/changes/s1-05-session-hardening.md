@@ -5,7 +5,7 @@ status: in-progress
 owners: []
 tags: [auth, session, offline, accessibility]
 related_adrs: [ADR-0001]
-openspec_change: openspec/changes/s1-05-session-hardening/
+openspec_change: openspec/changes/archive/2026-11-28-s1-05-session-hardening/
 ---
 
 # Session end hardening
@@ -47,8 +47,8 @@ Run on 2026-11-28 with Node 22 (the repository asks for Node 24).
 
 ## Related artifacts
 
-- Proposal, design and tasks: `openspec/changes/s1-05-session-hardening/`
-- Specifications: `openspec/changes/s1-05-session-hardening/specs/`
+- Proposal, design and tasks: `openspec/changes/archive/2026-11-28-s1-05-session-hardening/`
+- Specifications: `openspec/specs/auth/spec.md`, `openspec/specs/offline-data/spec.md` (deltas: `openspec/changes/archive/2026-11-28-s1-05-session-hardening/specs/`)
 - Related changes: `docs/changes/s1-05-manager-app-access.md`, `docs/changes/s1-05-offline-data.md`
 - ADRs: [ADR-0001](../adr/0001-session-credential-boundary.md), unchanged.
 
