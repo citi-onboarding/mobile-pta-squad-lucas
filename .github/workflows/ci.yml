@@ -17,7 +17,7 @@ env:
   CI: true
   EXPO_NO_TELEMETRY: 1
   OPENSPEC_TELEMETRY: 0
-  EXPO_PUBLIC_API_URL: https://jsonplaceholder.typicode.com
+  EXPO_PUBLIC_API_URL: https://api.example.com
   EXPO_PUBLIC_ENV: development
 
 jobs:

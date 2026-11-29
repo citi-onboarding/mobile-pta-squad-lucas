@@ -2,9 +2,14 @@
 module.exports = {
   preset: "jest-expo",
 
+  // The first test of a worker loads the whole screen tree on a cold cache,
+  // which takes over 4s locally and exceeded the 5s default on CI.
+  testTimeout: 15_000,
+
   // gesture-handler installs native bindings on mount; without this setup any
   // test that renders GestureHandlerRootView breaks.
   setupFiles: [
+    "<rootDir>/test/env.ts",
     "<rootDir>/node_modules/react-native-gesture-handler/jestSetup.js",
   ],
 

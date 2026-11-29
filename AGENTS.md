@@ -9,7 +9,7 @@ Context for AI agents working in this repository. Read it before writing code.
 
 ## Repository conventions
 
-- This is an Expo / React Native **template consumed by other projects**, not an app. A defect here ships once per derived project, so prefer the conservative option.
+- This is the DistriLux manager app: an Expo / React Native app for the sales manager (US-016), consuming the DistriLux portal backend (`/api/v1`). It started from the CITi Expo template; the template conventions below still apply.
 - Stack: Expo SDK 57, React Native 0.86, React 19, expo-router, NativeWind 4 on Tailwind 3, Jest (jest-expo) with React Native Testing Library, TypeScript strict.
 - Use Node.js 24 (`.nvmrc`) and pnpm 10.24.0 through Corepack. Do not replace the package manager or `pnpm-lock.yaml`.
 - Pin every dependency exactly — never `^` or `~` (D8). Add or upgrade a native dependency with `pnpm exec expo install`, never `pnpm add pkg@latest`; the newest version on npm is often outside the SDK matrix.
@@ -17,7 +17,6 @@ Context for AI agents working in this repository. Read it before writing code.
 - Layout: `src/app` routes, `src/features` domain modules, `src/shared` reusable code, `src/services` the boundary with the outside world, `src/providers` the provider tree, `src/config` typed env, `src/styles` design tokens, `test/` Jest setup and shared mocks.
 - Aliases `@/*`, `@/assets/*`, and `@test/*` must agree in `tsconfig.json` and `jest.config.js`.
 - **Barrel files are required here.** Every feature exposes its public API through `index.ts` (R3). This is this repository's decision (D18); the CITi web boilerplates forbid barrels. Do not "fix" one convention into the other.
-- `src/features/example/` is a disposable reference. Deleting it and pointing `src/app/index.tsx` at another screen must not break lint, typecheck, or tests; do not add real code to it.
 - Keep the checkout outside OneDrive-synced folders and away from paths with spaces or accents: `pnpm install` and Metro's file watching fail there.
 - iOS cannot be verified on Windows; the local matrix is Android and web.
 

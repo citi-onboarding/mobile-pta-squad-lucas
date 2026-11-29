@@ -28,8 +28,11 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID | Title | Status | Related ADRs |
-| --------- | ----- | ------ | ------------ |
+| Change ID                | Title                 | Status      | Related ADRs |
+| ------------------------ | --------------------- | ----------- | ------------ |
+| s1-05-session-hardening  | Session end hardening | in-progress | —            |
+| s1-05-offline-data       | Offline data          | in-progress | —            |
+| s1-05-manager-app-access | Manager app access    | in-progress | —            |
 
 <!--
 Add one row per change doc.
