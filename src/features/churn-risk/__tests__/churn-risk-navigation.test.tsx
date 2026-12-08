@@ -1,22 +1,14 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, fireEvent, screen } from "@test/render";
-import { renderRouter, testRouter } from "expo-router/testing-library";
+import { renderRouterWithProviders } from "@test/render-router";
+import { testRouter } from "expo-router/testing-library";
 
 import { sessionStore } from "@/services/session";
-
-// Tailwind directives are compiled by Metro, not by Jest.
-jest.mock("@/styles/global.css", () => ({}));
-
-// The real layout reads the window metrics, which Jest cannot measure.
-jest.mock("react-native-safe-area-context", () => {
-  const actual = jest.requireActual("react-native-safe-area-context");
-  const { TEST_METRICS: metrics } = jest.requireActual("@test/render");
-  return { ...actual, initialWindowMetrics: metrics };
-});
 
 const fetchMock = mockFetch();
 const secureStore = jest.requireMock("expo-secure-store") as {
   __data: Map<string, string>;
+  getItemAsync: jest.Mock;
 };
 const asyncStorage = jest.requireMock(
   "@react-native-async-storage/async-storage",
@@ -100,7 +92,7 @@ function visibleHeaderTitles(): unknown[] {
 }
 
 async function openApp(initialUrl = "/") {
-  await renderRouter("./src/app", { initialUrl });
+  await renderRouterWithProviders("./src/app", { initialUrl });
   await act(async () => undefined);
 }
 
@@ -148,6 +140,23 @@ describe("Opening the churn-risk list", () => {
 
     expect(await screen.findByLabelText("E-mail")).toBeOnTheScreen();
     expect(churnRiskCalls()).toHaveLength(0);
+  });
+
+  it("treats an unreadable stored session as no session", async () => {
+    await seedSession();
+    serve({ "/api/v1/churn-risk": list });
+    const readable = secureStore.getItemAsync.getMockImplementation();
+    secureStore.getItemAsync.mockRejectedValue(
+      new Error("Keystore unavailable"),
+    );
+    try {
+      await openApp("/churn-risk");
+
+      expect(await screen.findByLabelText("E-mail")).toBeOnTheScreen();
+      expect(churnRiskCalls()).toHaveLength(0);
+    } finally {
+      secureStore.getItemAsync.mockImplementation(readable);
+    }
   });
 });
 

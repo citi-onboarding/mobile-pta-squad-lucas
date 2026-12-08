@@ -21,7 +21,8 @@ export const TEST_METRICS: Metrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-function Providers({ children }: { children: ReactNode }) {
+/** The providers every rendered test needs; also used by `@test/render-router`. */
+export function TestProviders({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={TEST_METRICS}>
       {children}
@@ -33,7 +34,7 @@ export function renderWithProviders(
   ui: ReactElement,
   options?: Omit<RenderOptions, "wrapper">,
 ) {
-  return render(ui, { wrapper: Providers, ...options });
+  return render(ui, { wrapper: TestProviders, ...options });
 }
 
 export * from "@testing-library/react-native";

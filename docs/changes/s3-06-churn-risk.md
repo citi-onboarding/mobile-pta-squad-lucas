@@ -51,12 +51,13 @@ Lets the sales manager open, from the home, the customers at high or medium chur
 - Green and Refactor, cycle 2: same command → `Tests: 7 passed, 7 total`. Refactor run with the feature, the session service and the auth signal test → `Tests: 35 passed, 35 total`.
 - Red, cycle 3: `pnpm exec jest src/features/churn-risk/__tests__/churn-risk-list.test.tsx` → `Tests: 2 failed, 19 passed, 21 total` (missing "Última compra em …"). Green → `Tests: 21 passed, 21 total`.
 - `pnpm format:check` → `All matched files use Prettier code style!`
-- `pnpm verify` → typecheck and lint (`--max-warnings=0`) clean, `Test Suites: 18 passed, 18 total`, `Tests: 134 passed, 134 total`, tooling `# pass 18 # fail 0`, `openspec validate --all --strict` `Totals: 3 passed, 0 failed`, skills check passed.
-- `pnpm test:coverage` → all files 95.69% statements / 91.92% branches / 95% functions / 98.77% lines. `features/churn-risk` and `session-rejected.ts` at 100% statements.
+- `pnpm verify` → typecheck and lint (`--max-warnings=0`) clean, `Test Suites: 18 passed, 18 total`, `Tests: 135 passed, 135 total`, tooling `# pass 18 # fail 0`, `openspec validate --all --strict` `Totals: 3 passed, 0 failed`, skills check passed.
+- `pnpm test:coverage` → all files 95.96% statements / 91.92% branches / 95.83% functions / 99.08% lines. `features/churn-risk` and `session-rejected.ts` at 100% statements.
 - `pnpm build` → exported Android, iOS and web, including `/churn-risk`.
 - `pnpm run doctor`: Not applicable, because neither dependencies nor `app.json` changed.
 - Manual check on web, at 390 px and 768 px, with Metro web and a simulated portal API that answers the S3-01 contract (no real backend, no ERP): list, rows without seller, without purchase and calculated on another day, then the browser offline and the list reopened with the notice. A web GIF and screenshots are attached to the pull request.
 - Manual check on Android: done on a physical device with Expo Go against the same simulated API (list with customer, seller, band, reason and last purchase; pull-to-refresh; airplane mode showing the offline notice with the last list). A screen recording of this run is attached to the pull request as a GIF.
+- Review fix: an unreadable stored session leads to sign-in without a list request (`churn-risk-navigation.test.tsx`). The test passed at once because it guards existing behavior. With the `.catch` on the session read removed, it failed with `Unable to find an element with accessibility label: E-mail`, and it passed again once restored.
 - Known pre-existing warning: "A worker process has failed to exit gracefully" also appears when only the tests that predate this change run.
 
 ## Related artifacts
@@ -75,6 +76,6 @@ Set `EXPO_PUBLIC_API_URL` to the portal backend, sign in as a manager and choose
 
 - Under Jest, the native stack header title is a prop of `RNSScreenStackHeaderConfig`, not a text node. The navigation test reads it from the visible header.
 - The `RefreshControl` mock drops its props, so the tests fire `refresh` on the `FlatList` (`testID="churn-risk-list"`), which receives `onRefresh`.
-- The navigation test mounts the real `src/app` routes. It fakes `@/styles/global.css` (Tailwind directives are compiled by Metro) and `initialWindowMetrics` (not measurable in Jest).
-- With Testing Library 14, `renderRouter` must be awaited, and `screen` comes from `@test/render`.
+- Tests that need navigation render through `renderRouterWithProviders` (`test/render-router.tsx`), which wraps expo-router's `renderRouter` in the same providers as `@test/render`. The navigation test mounts the real `src/app` routes; `@/styles/global.css` is faked in `test/setup.ts` because Metro, not Jest, compiles the Tailwind directives.
+- With Testing Library 14, `renderRouterWithProviders` must be awaited, and `screen` comes from `@test/render`.
 - A list cached before this change has no `lastPurchaseDate`. Its rows simply omit the line.

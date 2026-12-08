@@ -1,17 +1,8 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  screen,
-  TEST_METRICS,
-  within,
-} from "@test/render";
+import { act, cleanup, fireEvent, screen, within } from "@test/render";
+import { renderRouterWithProviders } from "@test/render-router";
 import { Stack } from "expo-router";
-import { renderRouter } from "expo-router/testing-library";
-import type { ReactNode } from "react";
 import { Text } from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { sessionStore } from "@/services/session";
 
@@ -86,22 +77,14 @@ function goOffline() {
   fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
 }
 
-function wrapper({ children }: { children: ReactNode }) {
-  return (
-    <SafeAreaProvider initialMetrics={TEST_METRICS}>
-      {children}
-    </SafeAreaProvider>
-  );
-}
-
 async function openList() {
-  const result = await renderRouter(
+  const result = await renderRouterWithProviders(
     {
       _layout: () => <Stack />,
       index: () => <Text>Início</Text>,
       "churn-risk": ChurnRiskList,
     },
-    { initialUrl: "/churn-risk", wrapper },
+    { initialUrl: "/churn-risk" },
   );
   await act(async () => undefined);
   return result;
