@@ -51,7 +51,10 @@ export function RefreshButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: busy, busy }}
+      // ARIA props, not accessibilityState: react-native-web maps only these
+      // to aria-busy, so a screen reader on web also hears the busy state.
+      aria-busy={busy}
+      aria-disabled={busy}
       disabled={busy}
       onPress={onPress}
       hitSlop={10}
