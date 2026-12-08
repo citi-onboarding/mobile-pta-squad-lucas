@@ -36,7 +36,7 @@
 ## 5. Consolidation
 
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build` (routes change)
-- [ ] 5.2 Check by hand on Android and web, at two screen sizes, against the backend branch `S3-01-churn-risk-list` with seed data: list, pull-to-refresh, airplane mode; record the GIF for the pull request
+- [x] 5.2 Check by hand on Android and web, at two screen sizes: list, pull-to-refresh, airplane mode Done against a simulated portal API answering the S3-01 contract (no seed churn risks exist without the S2-05 pipeline): web at 390 and 768 px by the developer, Android on João's phone with Expo Go (2026-12-08). No Android GIF: João demonstrates it in the squad meeting.
 - [x] 5.3 Write `docs/changes/s3-06-churn-risk.md` from `docs/templates/change.md`, stating that no new native build is needed
 - [x] 5.4 Evaluate whether an ADR is needed (stack navigation, session-rejected signal)
 - [ ] 5.5 Obtain explicit confirmation immediately before archiving
