@@ -1,19 +1,20 @@
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, FlatList, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button } from "@/shared/components";
+import { Button, RefreshButton } from "@/shared/components";
 
-import { useChurnRisk } from "../hooks/use-churn-risk";
+import { type ChurnRiskState, useChurnRisk } from "../hooks/use-churn-risk";
 import { messages } from "../messages";
 import { formatDate, formatFetchTime } from "../utils/format-dates";
 
 import { RiskRow } from "./risk-row";
 
+type ShownState = Exclude<ChurnRiskState, { status: "signedOut" }>;
+
 export function ChurnRiskList() {
-  const insets = useSafeAreaInsets();
-  const { state, retry, refresh } = useChurnRisk();
+  const { state, busy, retry, refresh } = useChurnRisk();
   const signedOut = state.status === "signedOut";
 
   // Without a session the sign-in lives on the home: go back to it, so the
@@ -23,6 +24,36 @@ export function ChurnRiskList() {
   }, [signedOut]);
 
   if (state.status === "signedOut") return null;
+
+  return (
+    <>
+      {/* Header action next to the title: refreshes a shown list, retries otherwise. */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <RefreshButton
+              accessibilityLabel={messages.refresh}
+              busy={busy}
+              onPress={state.status === "ready" ? refresh : retry}
+            />
+          ),
+        }}
+      />
+      <ChurnRiskBody state={state} retry={retry} refresh={refresh} />
+    </>
+  );
+}
+
+function ChurnRiskBody({
+  state,
+  retry,
+  refresh,
+}: {
+  state: ShownState;
+  retry: () => void;
+  refresh: () => void;
+}) {
+  const insets = useSafeAreaInsets();
 
   if (state.status === "loading") {
     return (

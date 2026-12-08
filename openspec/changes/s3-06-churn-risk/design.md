@@ -51,6 +51,10 @@ Rejected: a React context exposing the session from the auth feature — it woul
 
 The list is a `FlatList` keyed by `customerId` with a `RefreshControl`, inside the safe area. The band label is text with `text-danger` (`HIGH`) or `text-warning` (`MEDIUM`) and a border of the same token — never color alone (R6, accessibility). Offline and refresh-error notices sit in a container that is always mounted with `accessibilityLiveRegion="polite"`, as the auth home does. The home gets a secondary `Button` "Clientes em risco" that calls `router.push("/churn-risk")`; the auth feature knows only the route path, not the churn-risk feature.
 
+### D9. Header refresh button (team decision, WD of 2026-12-07)
+
+The screen sets `headerRight` through `<Stack.Screen options>` rendered by `ChurnRiskList`, so the route file keeps no logic (R1). The button is a shared `RefreshButton` in `src/shared/components` (props `onPress`, `busy`, `accessibilityLabel`), because the decision covers the other mobile screens of the sprint and R2 forbids sharing it from a feature. Its icon is a circular arrow drawn with `react-native-svg` (already a dependency) in the `brand` token color; it rotates with `Animated` while `busy`. While busy it is disabled with `accessibilityState: { disabled, busy }`, so a press during a request is ignored. The hook exposes one `busy` value: `loading`, or `ready` with `refreshing`. In `ready` the button calls `refresh` (same path as the pull, D5); in `failed` it calls `retry`. The 44 px target comes from padding and `hitSlop`.
+
 ### D8. Tests at the boundary
 
 Service and hook behavior are tested through the rendered list with `@test/mocks/http`. Navigation and the session signal are tested with `expo-router/testing-library`'s `renderRouter`, mounting `ManagerApp` at `index` and the churn-risk screen at `churn-risk` under a `Stack`, so the real stack, back action and redirect are exercised without touching `src/app` files under test.
@@ -59,7 +63,7 @@ Service and hook behavior are tested through the rendered list with `@test/mocks
 
 - [S3-01 is not merged; its contract may change in review] → the guard reads only seven fields; manual checks run against the backend branch `S3-01-churn-risk-list` with seed data (no ERP key).
 - [The list request may answer `401` after the manager left the list] → the auth hook ignores the signal unless signed in; ending an already ended session is harmless.
-- [Pull-to-refresh is not available on web] → "Tentar novamente" and reopening the list refresh on web; the manager app targets phones.
+- [The native header is not a text node under Jest] → the tests find the button by its role and label inside the rendered header; if the native-stack mock does not render `headerRight`, the tests fall back to the props of the header subview, as they already do for the title.
 - [S3-03 also edits the home] → the "Clientes em risco" button is one isolated element, replaced by the card; conflicts are limited to `home.tsx`.
 - [Customer and seller names stored unencrypted] → same policy as every cached query (S1-05), removed with the session, including a `401` from this list.
 

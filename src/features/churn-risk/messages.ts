@@ -3,6 +3,7 @@ export const messages = {
   empty: "Nenhum cliente em risco alto ou médio.",
   notCalculated: "O risco de churn ainda não foi calculado.",
   retry: "Tentar novamente",
+  refresh: "Atualizar lista",
   noSeller: "Sem vendedor",
   band: { HIGH: "Risco alto", MEDIUM: "Risco médio" },
   calculatedOn: (date: string) => `Calculado em ${date}`,

@@ -33,6 +33,17 @@
 - [x] 4.5 Obtain explicit confirmation before Refactor (João, 2026-12-08)
 - [x] 4.6 Refactor or record why none is needed; rerun the tests — not needed (João, 2026-12-08): about 30 lines, each in its natural place; the explicit `pick` documents what is stored on the device
 
+## 4b. Cycle 4 — header refresh button (team decision, WD of 2026-12-07; spec: Refreshing the list, scenarios Refresh button, Refresh button while a request runs, Refresh button on the error screen)
+
+- [x] 4b.1 Update `proposal.md`, the `churn-risk` delta spec and `design.md` (D9); run `pnpm exec openspec validate s3-06-churn-risk --strict`
+- [x] 4b.2 Obtain explicit approval of the revised artifacts before Red (João, 2026-12-08)
+- [x] 4b.3 Red: developer writes the three scenarios in `src/features/churn-risk/__tests__/` and the `RefreshButton` behavior (busy disables and reports busy) in `src/shared/components/__tests__/`; add signature-only placeholders; run and confirm they fail on the assertion
+- [x] 4b.4 Obtain explicit confirmation before Green (João, 2026-12-08)
+- [x] 4b.5 Green: implement `RefreshButton` and the header option in `ChurnRiskList`; rerun the tests
+- [x] 4b.6 Obtain explicit confirmation before Refactor (João, 2026-12-08)
+- [x] 4b.7 Refactor or record why none is needed; rerun the tests Done: `ChurnRiskBody` renders the states, so the header action is declared once.
+- [ ] 4b.8 Rerun `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build`; check the button by hand on Android and web; update the change summary
+
 ## 5. Consolidation
 
 - [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build` (routes change)

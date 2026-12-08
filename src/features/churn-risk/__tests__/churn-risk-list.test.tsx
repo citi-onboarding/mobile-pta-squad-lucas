@@ -94,6 +94,29 @@ async function rows() {
   return screen.findAllByTestId("churn-risk-row");
 }
 
+function refreshButton() {
+  return screen.getByRole("button", { name: "Atualizar lista" });
+}
+
+async function pressRefresh() {
+  await act(async () => {
+    fireEvent.press(refreshButton());
+  });
+}
+
+/** Answers the next request only when the returned function is called. */
+function holdAnswer(body: unknown) {
+  let release: () => void = () => undefined;
+  fetchMock.mockReturnValueOnce(
+    new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
+      release = () => resolve(jsonResponse(body));
+    }),
+  );
+  return async () => {
+    await act(async () => release());
+  };
+}
+
 async function pullToRefresh() {
   await act(async () => {
     fireEvent(screen.getByTestId("churn-risk-list"), "refresh");
@@ -327,6 +350,58 @@ describe("Refreshing the list", () => {
     expect(await screen.findByText(SERVER_MESSAGE)).toBeOnTheScreen();
     expect(screen.getByText("Elétrica Boa Viagem")).toBeOnTheScreen();
     expect(screen.getAllByTestId("churn-risk-row")).toHaveLength(2);
+  });
+
+  it("requests the list again from the header refresh button", async () => {
+    answer(FIRST_LIST);
+    await openList();
+    await rows();
+
+    answer(SECOND_LIST);
+    await pressRefresh();
+
+    expect(await screen.findByText("Iluminação Recife")).toBeOnTheScreen();
+    expect(screen.queryByText("Elétrica Boa Viagem")).not.toBeOnTheScreen();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      "http://api.test/api/v1/churn-risk",
+    );
+  });
+
+  it("keeps the refresh button disabled and busy while a request runs", async () => {
+    answer(FIRST_LIST);
+    await openList();
+    await rows();
+
+    const releaseButtonRefresh = holdAnswer(SECOND_LIST);
+    await pressRefresh();
+
+    expect(refreshButton()).toBeDisabled();
+    expect(refreshButton()).toBeBusy();
+    await pressRefresh();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await releaseButtonRefresh();
+    expect(await screen.findByText("Iluminação Recife")).toBeOnTheScreen();
+    expect(refreshButton()).toBeEnabled();
+    expect(refreshButton()).not.toBeBusy();
+
+    const releasePull = holdAnswer(FIRST_LIST);
+    await pullToRefresh();
+    expect(refreshButton()).toBeBusy();
+    await releasePull();
+    expect(refreshButton()).not.toBeBusy();
+  });
+
+  it("retries from the header refresh button on the error screen", async () => {
+    answer({ title: "Internal Server Error" }, 500);
+    await openList();
+    expect(await screen.findByText(SERVER_MESSAGE)).toBeOnTheScreen();
+
+    answer(FIRST_LIST);
+    await pressRefresh();
+
+    expect(await rows()).toHaveLength(2);
   });
 });
 

@@ -98,12 +98,27 @@ While the first answer is pending, the list SHALL show only a loading indicator 
 
 ### Requirement: Refreshing the list
 
-Pulling the list down SHALL request it again from the portal backend and replace the rows with the new answer. When a refresh fails with a server or contract error while a list is on screen, that list SHALL stay and a notice SHALL state the failure reason.
+Pulling the list down, or pressing the refresh button at the right of the screen header, SHALL request it again from the portal backend and replace the rows with the new answer. While a request runs, the refresh button SHALL spin, SHALL be disabled and SHALL report itself busy, so that a second press sends no request. On the error screen, the refresh button SHALL retry like "Tentar novamente". When a refresh fails with a server or contract error while a list is on screen, that list SHALL stay and a notice SHALL state the failure reason.
 
 #### Scenario: Pull to refresh
 
 - **WHEN** the list is shown and the manager pulls it down
 - **THEN** a new request is sent to `/api/v1/churn-risk` and the rows of the new answer replace the previous ones
+
+#### Scenario: Refresh button
+
+- **WHEN** the list is shown and the manager presses "Atualizar lista" in the header
+- **THEN** a new request is sent to `/api/v1/churn-risk` and the rows of the new answer replace the previous ones
+
+#### Scenario: Refresh button while a request runs
+
+- **WHEN** a refresh started by the button or by pulling the list is still running
+- **THEN** the "Atualizar lista" button is disabled and busy, a second press sends no request, and the button is enabled again when the answer arrives
+
+#### Scenario: Refresh button on the error screen
+
+- **WHEN** the error screen with "Tentar novamente" is shown and the manager presses "Atualizar lista"
+- **THEN** the list is requested again and its rows are shown when the request succeeds
 
 #### Scenario: Refresh fails with a server error
 

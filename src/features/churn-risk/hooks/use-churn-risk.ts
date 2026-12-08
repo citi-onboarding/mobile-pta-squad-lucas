@@ -92,5 +92,10 @@ export function useChurnRisk() {
     void fetchList();
   }, [fetchList]);
 
-  return { state, retry: load, refresh };
+  // One value for the header button: a request runs while loading or refreshing.
+  const busy =
+    state.status === "loading" ||
+    (state.status === "ready" && state.refreshing);
+
+  return { state, busy, retry: load, refresh };
 }
