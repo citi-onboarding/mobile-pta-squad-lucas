@@ -1,0 +1,80 @@
+---
+change_id: s3-06-churn-risk
+date: 2026-12-08
+status: in-progress
+owners: [João]
+tags: [churn-risk, offline, navigation, auth, US-016]
+related_adrs: []
+openspec_change: openspec/changes/s3-06-churn-risk/
+---
+
+# Churn-risk list in the manager app
+
+## Objective
+
+Lets the sales manager open, from the home, the customers at high or medium churn risk with seller, band, main reason, calculation date and last purchase, refresh them from the portal backend (never the ERP, RN-14), and still read the last list without connectivity (US-016, RN-20, card S3-06).
+
+## Change made
+
+- New feature `src/features/churn-risk`: `getChurnRisk` reads `GET /api/v1/churn-risk` (S3-01) through `httpClient` inside `fetchWithCache("churn-risk", …)`. A guard checks the fields the screen uses before the copy is stored, and only those seven item fields are kept on the device. `useChurnRisk` keeps one `fetchList` for the first load, "Tentar novamente" and pull-to-refresh. `ChurnRiskList` renders the states and a `FlatList` with `refreshing`/`onRefresh`, and `RiskRow` renders each customer.
+- Route `src/app/churn-risk.tsx`. `src/app/_layout.tsx` moved from `Slot` to an expo-router `Stack`: the home has no header, and the list has the header "Clientes em risco" in token colors.
+- `src/services/session` gained `reportSessionRejected()` / `onSessionRejected()`. `useManagerSession` subscribes and, only while signed in, ends the local session with the expired message. This lets a `401` from any feature reuse the S1-05 outcome without a feature-to-feature import (R2).
+- The auth home gained a temporary "Clientes em risco" button (`router.push("/churn-risk")`), to be replaced by the S3-03 home card.
+- Dates: calculation instants are formatted in the device time zone. `lastPurchaseDate` is a calendar date formatted from the string, because `new Date("YYYY-MM-DD")` is UTC midnight and would show the previous day in Recife.
+
+## Resulting behavior
+
+- From the home, "Clientes em risco" opens the list. The system back action returns to the home.
+- Each row shows the customer, the seller ("Sem vendedor" when there is none), "Risco alto"/"Risco médio" as text with a token-colored border, the main reason and "Última compra em dd/MM/yyyy" (omitted without purchases). Rows keep the server order.
+- "Calculado em dd/MM/yyyy" sits above the list, and a row calculated on another day shows its own date.
+- Loading indicator ("Carregando clientes em risco…"). Empty states: "Nenhum cliente em risco alto ou médio." and "O risco de churn ainda não foi calculado.".
+- Error with "Tentar novamente": the server message, or the connectivity message when nothing was ever fetched. A response outside the contract counts as an error.
+- Pull-to-refresh queries the portal again. A server error keeps the list on screen with the reason in a notice.
+- Without connectivity or on timeout: the last list with "Sem conexão. Mostrando dados de HH:mm" (or `dd/MM às HH:mm` when fetched on another day), in a polite live region. A later success removes the notice.
+- A `401` from the list ends the session: credential, identity and cached copies are removed, and the sign-in form shows "Sua sessão expirou. Entre novamente.". Back does not reveal the list. Without a stored session, the route leads to sign-in and sends no request.
+
+## Impact
+
+- **Navigation:** the root layout is now a stack, with the new route `/churn-risk`. Future screens (S3-03) are added as `Stack.Screen` entries.
+- **API:** consumes `GET /api/v1/churn-risk` from backend PR #34 (S3-01, not merged at the time of writing) unchanged. Only `customerId`, `customerName`, `seller`, `band`, `mainReason`, `calculatedAt` and `lastPurchaseDate` of each item, plus the top-level `calculatedAt`, are read.
+- **Auth:** a `401` on any data query now ends the session (auth delta spec). The behavior on reopening is unchanged.
+- **Release:** JavaScript only. There is no new dependency, config plugin, permission or environment variable, so no new native build is needed.
+- **Platforms:** same behavior on Android, iOS and web. Pull-to-refresh is a touch gesture, so on web "Tentar novamente" and reopening the list refresh it.
+- **Privacy:** customer and seller names are cached unencrypted like every cached query, and removed when the session ends, including on a `401` from this list.
+- **Risk:** S3-03 also edits the home. The temporary button is one isolated element in `home.tsx`.
+
+## Validations executed
+
+- Red, cycle 1: `pnpm exec jest src/features/churn-risk` → `Tests: 19 failed, 19 total`, all on assertions (13× missing `churn-risk-row`, the rest on missing texts or labels).
+- Green and Refactor, cycle 1: same command → `Tests: 19 passed, 19 total`.
+- Red, cycle 2: `pnpm exec jest src/features/churn-risk/__tests__/churn-risk-navigation.test.tsx src/services/session/__tests__/session-rejected.test.ts src/features/auth/__tests__/session-rejected.test.tsx` → `Tests: 5 failed, 2 passed, 7 total`. The two passing tests are guards (unsubscribe, rejection while signed out) that pass against a no-op signal by construction.
+- Green and Refactor, cycle 2: same command → `Tests: 7 passed, 7 total`. Refactor run with the feature, the session service and the auth signal test → `Tests: 35 passed, 35 total`.
+- Red, cycle 3: `pnpm exec jest src/features/churn-risk/__tests__/churn-risk-list.test.tsx` → `Tests: 2 failed, 19 passed, 21 total` (missing "Última compra em …"). Green → `Tests: 21 passed, 21 total`.
+- `pnpm format:check` → `All matched files use Prettier code style!`
+- `pnpm verify` → typecheck and lint (`--max-warnings=0`) clean, `Test Suites: 18 passed, 18 total`, `Tests: 134 passed, 134 total`, tooling `# pass 18 # fail 0`, `openspec validate --all --strict` `Totals: 3 passed, 0 failed`, skills check passed.
+- `pnpm test:coverage` → all files 95.69% statements / 91.92% branches / 95% functions / 98.77% lines. `features/churn-risk` and `session-rejected.ts` at 100% statements.
+- `pnpm build` → exported Android, iOS and web, including `/churn-risk`.
+- `pnpm run doctor`: Not applicable, because neither dependencies nor `app.json` changed.
+- Manual check on web, at 390 px and 768 px, with Metro web and a simulated portal API that answers the S3-01 contract (no real backend, no ERP): list, rows without seller, without purchase and calculated on another day, then the browser offline and the list reopened with the notice. A GIF and screenshots are attached to the pull request.
+- Manual check on Android: pending, to be run on a device with Expo Go against the same simulated API.
+- Known pre-existing warning: "A worker process has failed to exit gracefully" also appears when only the tests that predate this change run.
+
+## Related artifacts
+
+- Proposal: `openspec/changes/s3-06-churn-risk/proposal.md`
+- Specs: `openspec/changes/s3-06-churn-risk/specs/churn-risk/spec.md`, `openspec/changes/s3-06-churn-risk/specs/auth/spec.md`
+- Design: `openspec/changes/s3-06-churn-risk/design.md`
+- Tasks: `openspec/changes/s3-06-churn-risk/tasks.md`
+- ADR: Not applicable. The change adds a route, a stack layout and an in-process session-rejected signal. The signal extends the boundary set by ADR-0001 (session concerns live in `src/services/session`) without changing it, is about twenty lines, and can be removed without touching any contract. The stack is expo-router's default navigator. No dependency, data contract, security invariant or infrastructure changed, and no trade-off remains open.
+
+## Usage
+
+Set `EXPO_PUBLIC_API_URL` to the portal backend, sign in as a manager and choose "Clientes em risco" on the home. A feature that receives a `401` from a portal query calls `reportSessionRejected()` from `@/services/session` and leaves the screen, and the auth feature ends the session.
+
+## Implementation notes
+
+- Under Jest, the native stack header title is a prop of `RNSScreenStackHeaderConfig`, not a text node. The navigation test reads it from the visible header.
+- The `RefreshControl` mock drops its props, so the tests fire `refresh` on the `FlatList` (`testID="churn-risk-list"`), which receives `onRefresh`.
+- The navigation test mounts the real `src/app` routes. It fakes `@/styles/global.css` (Tailwind directives are compiled by Metro) and `initialWindowMetrics` (not measurable in Jest).
+- With Testing Library 14, `renderRouter` must be awaited, and `screen` comes from `@test/render`.
+- A list cached before this change has no `lastPurchaseDate`. Its rows simply omit the line.
