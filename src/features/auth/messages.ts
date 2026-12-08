@@ -25,6 +25,7 @@ export const messages = {
   sessionNotSaved:
     "Não foi possível salvar sua sessão neste aparelho. Tente novamente.",
   signOut: "Sair",
+  churnRisk: "Clientes em risco",
   greeting: (firstName: string) => `Olá, ${firstName}`,
   managerOnly: "Este app é exclusivo para a gerência.",
 } as const;

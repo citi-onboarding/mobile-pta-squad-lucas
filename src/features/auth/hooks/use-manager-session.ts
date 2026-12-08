@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { HttpError } from "@/services/http";
 import {
+  onSessionRejected,
   sessionStore,
   type SessionUser,
   type StoredSession,
@@ -54,6 +55,25 @@ export function useManagerSession() {
   const signOutCount = useRef(0);
   // A ref, because two presses can happen before the next render.
   const signOutPending = useRef(false);
+  // Read by the rejection listener, which outlives a single render.
+  const currentState = useRef(state);
+
+  useEffect(() => {
+    currentState.current = state;
+  }, [state]);
+
+  // A data query rejected by the server ends the session like a `401` on restore.
+  useEffect(
+    () =>
+      onSessionRejected(() => {
+        if (currentState.current.status !== "signedIn") return;
+        signOutCount.current += 1;
+        void endLocalSession().then(() =>
+          setState({ status: "signedOut", notice: messages.expired }),
+        );
+      }),
+    [],
+  );
 
   // Ends a session the server opened but the app will not keep.
   const rejectSession = useCallback(

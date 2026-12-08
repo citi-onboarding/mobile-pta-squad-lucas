@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -58,6 +59,14 @@ export function Home({
           </View>
         ) : null}
       </View>
+
+      {/* Temporary entry point; the S3-03 home card replaces it. */}
+      <Button
+        label={messages.churnRisk}
+        variant="secondary"
+        disabled={signingOut}
+        onPress={() => router.push("/churn-risk")}
+      />
 
       <Button
         label={signingOut ? messages.signingOut : messages.signOut}
