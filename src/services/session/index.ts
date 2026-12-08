@@ -7,3 +7,4 @@ export type {
   SessionUserRole,
   StoredSession,
 } from "./types";
+export { onSessionRejected, reportSessionRejected } from "./session-rejected";
