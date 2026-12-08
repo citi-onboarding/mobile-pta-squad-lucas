@@ -56,7 +56,7 @@ Lets the sales manager open, from the home, the customers at high or medium chur
 - `pnpm build` → exported Android, iOS and web, including `/churn-risk`.
 - `pnpm run doctor`: Not applicable, because neither dependencies nor `app.json` changed.
 - Manual check on web, at 390 px and 768 px, with Metro web and a simulated portal API that answers the S3-01 contract (no real backend, no ERP): list, rows without seller, without purchase and calculated on another day, then the browser offline and the list reopened with the notice. A web GIF and screenshots are attached to the pull request.
-- Manual check on Android: done on a physical device with Expo Go against the same simulated API (list with customer, seller, band, reason and last purchase; pull-to-refresh; airplane mode showing the offline notice with the last list). It is demonstrated live in the squad meeting instead of a GIF.
+- Manual check on Android: done on a physical device with Expo Go against the same simulated API (list with customer, seller, band, reason and last purchase; pull-to-refresh; airplane mode showing the offline notice with the last list). A screen recording of this run is attached to the pull request as a GIF.
 - Known pre-existing warning: "A worker process has failed to exit gracefully" also appears when only the tests that predate this change run.
 
 ## Related artifacts
