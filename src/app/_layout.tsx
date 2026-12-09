@@ -1,4 +1,5 @@
 import { Tabs } from "expo-router";
+import Head from "expo-router/head";
 
 import { AppProviders } from "@/providers";
 import { AppFrame, tabCrossFade } from "@/shared/components";
@@ -14,6 +15,10 @@ import "@/styles/global.css";
 export default function RootLayout() {
   return (
     <AppProviders>
+      {/* The page's name on the web (WCAG 2.4.2); ignored on the phone. */}
+      <Head>
+        <title>DistriLux</title>
+      </Head>
       <AppFrame>
         <Tabs
           tabBar={() => null}

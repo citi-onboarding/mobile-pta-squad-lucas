@@ -40,8 +40,8 @@
 
 ## 6. Consolidation
 
-- [ ] 6.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm run doctor`
+- [x] 6.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm run doctor` Done: all green except `doctor`, whose only failure lists patch updates inherited from `develop` (see the change summary)
 - [ ] 6.2 Check by hand on Android (Samsung A34) and on web at 390 px and 1280 px: tabs, back, header, profile card, "Saindo…", the scroll position kept when returning to Risco and the header inside the safe areas Esc closing the profile card on web, the keyboard focus skipping the hidden tab on web, and the 600-point column measured at 1280 px (not assertable under Jest); axe WCAG 2.1 AA on web
-- [ ] 6.3 Write `docs/changes/redesign-app-frame.md` from `docs/templates/change.md`, declaring the new native build
-- [ ] 6.4 Write `docs/adr/0002-signed-in-frame.md` from `docs/templates/adr.md`
+- [x] 6.3 Write `docs/changes/redesign-app-frame.md` from `docs/templates/change.md`, declaring the new native build
+- [x] 6.4 Write `docs/adr/0002-signed-in-frame.md` from `docs/templates/adr.md`
 - [ ] 6.5 Obtain explicit confirmation immediately before archiving
