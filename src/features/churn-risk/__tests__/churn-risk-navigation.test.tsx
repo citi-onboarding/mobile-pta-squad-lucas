@@ -48,11 +48,28 @@ const LIST = {
   calculatedAt: new Date(2026, 11, 7, 6, 0).toISOString(),
 };
 
+const EMPTY_SUMMARY = {
+  revenue: {
+    weekStart: "2026-11-16",
+    weekEnd: "2026-11-22",
+    totalCents: 0,
+    previousWeekCents: 0,
+    changePct: null,
+    bySeller: [],
+  },
+  overdue: { customerCount: 0, totalOverdueCents: 0 },
+  churnRisk: { highCount: 1, mediumCount: 0 },
+};
+
 /** Answers by URL, so the order of the app's requests does not matter. */
 function serve(routes: Record<string, () => ReturnType<typeof jsonResponse>>) {
+  const allRoutes: Record<string, () => ReturnType<typeof jsonResponse>> = {
+    "/api/v1/dashboard/summary": () => jsonResponse(EMPTY_SUMMARY),
+    ...routes,
+  };
   fetchMock.mockImplementation(async (url: string) => {
     const path = new URL(url).pathname;
-    const route = routes[path];
+    const route = allRoutes[path];
     if (!route) throw new Error(`Unexpected request to ${url}`);
     return route();
   });
@@ -103,9 +120,7 @@ async function seedSession() {
 async function openListFromHome() {
   await openApp();
   await act(async () => {
-    fireEvent.press(
-      await screen.findByRole("button", { name: "Clientes em risco" }),
-    );
+    fireEvent.press(await screen.findByRole("button", { name: "Risco" }));
   });
 }
 

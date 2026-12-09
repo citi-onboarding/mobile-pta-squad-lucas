@@ -1,4 +1,7 @@
 export const messages = {
+  home: "Início",
+  risk: "Risco",
+  alerts: "Avisos",
   title: "Comercial",
   subtitle: "Entre com o mesmo e-mail e senha do portal.",
   emailLabel: "E-mail",
@@ -27,5 +30,6 @@ export const messages = {
   signOut: "Sair",
   churnRisk: "Clientes em risco",
   greeting: (firstName: string) => `Olá, ${firstName}`,
+  thisWeek: "Esta semana",
   managerOnly: "Este app é exclusivo para a gerência.",
 } as const;

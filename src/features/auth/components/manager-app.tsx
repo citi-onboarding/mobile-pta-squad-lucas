@@ -1,13 +1,23 @@
+import type { ReactNode } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { useManagerSession } from "../hooks/use-manager-session";
 import { messages } from "../messages";
 
-import { Home } from "./home";
+import { Home, type HomeContent } from "./home";
 import { SignInForm } from "./sign-in-form";
 
-export function ManagerApp() {
-  const { state, signingIn, signIn, signOut, retry } = useManagerSession();
+export type ManagerAppProps = {
+  renderSummary?: (context: {
+    credential: string;
+    onUnauthorized: () => void;
+    renderHome: (content: HomeContent) => ReactNode;
+  }) => ReactNode;
+};
+
+export function ManagerApp({ renderSummary }: ManagerAppProps) {
+  const { state, signingIn, signIn, signOut, retry, expireSession } =
+    useManagerSession();
 
   if (state.status === "checking") {
     return (
@@ -22,7 +32,7 @@ export function ManagerApp() {
   }
 
   if (state.status === "signedIn") {
-    return (
+    const renderHome = (content: HomeContent = {}) => (
       <Home
         name={state.user.name}
         verifyError={state.verifyError}
@@ -30,8 +40,16 @@ export function ManagerApp() {
         signingOut={state.signingOut ?? false}
         onRetry={retry}
         onSignOut={signOut}
+        {...content}
       />
     );
+    return renderSummary
+      ? renderSummary({
+          credential: state.credential,
+          onUnauthorized: expireSession,
+          renderHome,
+        })
+      : renderHome();
   }
 
   return (
