@@ -119,8 +119,9 @@ function FrameBody({ children }: { children: ReactNode }) {
 
   return (
     <FrameContext.Provider value={publish}>
-      {/* The sign-in and the session check have no frame. */}
-      <ThemeScope className="flex-1 bg-frame">
+      {/* The chosen theme applies to the signed-in screens; the sign-in and
+          the session check stay light. */}
+      <ThemeScope theme={on ? undefined : "light"} className="flex-1 bg-frame">
         {/* Signed in, the app is a phone-wide column: on a tablet or the
               web it stays centered instead of stretching. Always mounted, so
               the navigator never remounts. */}

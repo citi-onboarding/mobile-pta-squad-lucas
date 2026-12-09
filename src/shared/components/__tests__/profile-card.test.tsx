@@ -2,6 +2,7 @@ import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, fireEvent, screen, userEvent, waitFor } from "@test/render";
 import {
   LIST,
+  contracts,
   list,
   manager,
   me,
@@ -19,7 +20,11 @@ const secureStore = jest.requireMock("expo-secure-store") as {
   __data: Map<string, string>;
 };
 
-const ROUTES = { "/api/v1/auth/me": me, "/api/v1/churn-risk": list };
+const ROUTES = {
+  "/api/v1/auth/me": me,
+  "/api/v1/churn-risk": list,
+  "/api/v1/contracts": () => contracts(),
+};
 const CUSTOMER = LIST.items[0].customerName;
 
 async function openSignedIn() {
@@ -66,7 +71,7 @@ describe("Profile card", () => {
     expect(screen.getByText("ML")).toBeOnTheScreen();
   });
 
-  it("opens a card with the full name, the role and 'Sair', and reports it expanded", async () => {
+  it("opens a card with the full name, the role, the 'Modo escuro' switch and 'Sair', and reports it expanded", async () => {
     await openSignedIn();
     expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
 
@@ -76,6 +81,9 @@ describe("Profile card", () => {
       0,
     );
     expect(screen.getByText("Gerente")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("switch", { name: "Modo escuro" }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Sair" })).toBeOnTheScreen();
     expect(profileButton()).toBeExpanded();
   });

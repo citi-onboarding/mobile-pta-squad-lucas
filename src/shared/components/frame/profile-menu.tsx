@@ -23,6 +23,7 @@ import {
 
 import { Icon } from "../icon";
 import { ThemeScope, useElevation, useThemeColors } from "../theme";
+import { DarkModeRow } from "../theme-toggle";
 import { ANYONE, FrameContext } from "./context";
 import { resetTabs } from "./tabs";
 
@@ -30,7 +31,7 @@ type ProfileMenuProps = { name: string; initials: string; role: string };
 
 /**
  * The avatar in the header. A tap opens a small card under it with the
- * user's name and role and "Sair"; a tap outside or
+ * user's name and role, the dark mode switch and "Sair"; a tap outside or
  * "back" closes it.
  */
 export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
@@ -116,7 +117,7 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
         ref={avatar}
         accessibilityRole="button"
         accessibilityLabel={`Perfil de ${name}`}
-        accessibilityHint="Mostra seu nome, sua função e a opção de sair"
+        accessibilityHint="Mostra seu nome, sua função, o modo escuro e a opção de sair"
         accessibilityState={{ expanded: isOpen }}
         onPress={open}
         hitSlop={6}
@@ -181,6 +182,8 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
                       </Text>
                     </View>
                   </View>
+                  <View className="mx-4 h-px bg-line-soft" />
+                  <DarkModeRow />
                   <View className="mx-4 h-px bg-line-soft" />
                   <Pressable
                     accessibilityRole="button"
