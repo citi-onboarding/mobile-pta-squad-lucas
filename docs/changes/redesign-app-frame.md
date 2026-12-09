@@ -5,7 +5,7 @@ status: in-progress
 owners: [João]
 tags: [mobile, navigation, app-frame, auth, churn-risk, redesign]
 related_adrs: [ADR-0002]
-openspec_change: openspec/changes/redesign-app-frame/
+openspec_change: openspec/changes/archive/2026-12-09-redesign-app-frame/
 ---
 
 # Signed-in frame with tabs, header and profile card
@@ -55,11 +55,11 @@ Give the signed-in manager one stable frame — tabs between areas, a header tha
 - `pnpm run doctor` → 20 of 21 checks; the failing one lists patch updates for `@expo/metro-runtime`, `expo-asset`, `expo-constants`, `expo-router` and `expo-splash-screen`, which come from `develop` and are untouched here; the two new dependencies match the SDK.
 - Manual check on web (Metro web against a simulated portal API, no real backend, no ERP), 390 and 1280 px: tabs, back, header, profile card, "Saindo…" with the logout held back, sign-in clean after signing out from Risco; column measured at 600 points starting at 340 in a 1280 window; Esc closes the card; only visible controls are focusable; `document.title` is "DistriLux".
 - axe WCAG 2.1 AA on web: `label-content-name-mismatch` on the avatar (initials) and the tabs (label drawn twice for the cross-fade) — react-native-web artifacts, the accessible names are correct; `scrollable-region-focusable` on the churn-risk list, inherited from S3-06's `FlatList` and left to `redesign-churn-risk`.
-- Pending: manual check on Android (Samsung A34).
+- Manual check on Android (Samsung A34) by João: tabs, back, header, profile card and "Saindo…", no issue reported.
 
 ## Related artifacts
 
-- Proposal, specs, design and tasks: `openspec/changes/redesign-app-frame/`.
+- Proposal, specs, design and tasks: `openspec/changes/archive/2026-12-09-redesign-app-frame/`.
 - ADR: `docs/adr/0002-signed-in-frame.md`.
 - Previous change on the same screens: `docs/changes/s3-06-churn-risk.md`.
 

@@ -6,25 +6,6 @@ Lets the sales manager follow, from the phone and even without connectivity, the
 
 ## Requirements
 
-### Requirement: Opening the churn-risk list
-
-The signed-in manager's home SHALL offer a "Clientes em risco" action, with a button role and that accessible name, that opens the churn-risk list. The system back action SHALL return from the list to the home. Without a signed-in session, the list MUST NOT be shown and the app SHALL lead to the sign-in form.
-
-#### Scenario: Manager opens the list from the home
-
-- **WHEN** a signed-in manager chooses "Clientes em risco" on the home
-- **THEN** the churn-risk list is requested and its title "Clientes em risco" is shown
-
-#### Scenario: Back returns to the home
-
-- **WHEN** the manager is on the churn-risk list and uses the back action
-- **THEN** the home with "Olá, <first name>" is shown again
-
-#### Scenario: No session
-
-- **WHEN** the churn-risk list is opened without a stored session
-- **THEN** no list request is sent and the sign-in form is shown
-
 ### Requirement: Churn-risk list content
 
 The list SHALL be requested from the portal backend at `GET /api/v1/churn-risk` with the session credential as a Bearer token, and never from any other host (RN-14). It SHALL show the customers in the order received, each with the customer name, the seller name ("Sem vendedor" when the customer has no seller), the band as the text "Risco alto" for `HIGH` or "Risco médio" for `MEDIUM`, and the main reason. The band MUST be identified by its text, not only by color. Above the list, the date of the latest calculation SHALL be shown as "Calculado em dd/MM/yyyy" (RN-20); a row whose own calculation date falls on a different day SHALL show "Calculado em dd/MM/yyyy" for that row. Calculation dates are shown in the device's time zone. Each row SHALL show the customer's last purchase as "Última compra em dd/MM/yyyy", read as a calendar date without time-zone conversion, and SHALL omit it when the customer has no purchase.
@@ -164,3 +145,27 @@ When the list request is answered with `401`, the app SHALL end the local sessio
 
 - **WHEN** the list request is answered `401`
 - **THEN** the sign-in form shows "Sua sessão expirou. Entre novamente.", no credential, identity or cached list remains, and the back action does not reveal the list
+
+### Requirement: Churn-risk tab
+
+The churn-risk list SHALL be the "Risco" tab of the signed-in app, with the title "Clientes em risco". The system back action from the list SHALL show Início. Each time the tab returns to view, the list SHALL be requested again in the background, keeping the rows on screen until the answer arrives. Without a signed-in session, the list MUST NOT be shown and the app SHALL lead to the sign-in form.
+
+#### Scenario: Manager opens the list from the tab bar
+
+- **WHEN** a signed-in manager chooses the "Risco" tab
+- **THEN** the churn-risk list is requested and its title "Clientes em risco" is shown
+
+#### Scenario: Back from the list shows Início
+
+- **WHEN** the manager is on the churn-risk list and uses the back action
+- **THEN** Início is shown with "Olá, <first name>" in the header
+
+#### Scenario: Returning to the tab refreshes in the background
+
+- **WHEN** the list was shown, the manager chooses "Início" and then "Risco" again
+- **THEN** the list is requested again while the rows already shown stay on screen, without the loading state
+
+#### Scenario: List without a session
+
+- **WHEN** the churn-risk list is opened without a stored session
+- **THEN** no list request is sent and the sign-in form is shown
