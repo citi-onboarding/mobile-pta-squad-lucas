@@ -1,9 +1,8 @@
-import { router, Stack } from "expo-router";
+import { router } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, FlatList, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, RefreshButton } from "@/shared/components";
+import { AppShell, Button, RefreshButton } from "@/shared/components";
 
 import { type ChurnRiskState, useChurnRisk } from "../hooks/use-churn-risk";
 import { messages } from "../messages";
@@ -17,30 +16,29 @@ export function ChurnRiskList() {
   const { state, busy, retry, refresh } = useChurnRisk();
   const signedOut = state.status === "signedOut";
 
-  // Without a session the sign-in lives on the home: go back to it, so the
-  // back action cannot reveal this list again.
+  // Without a session the sign-in lives on the home: go to it.
   useEffect(() => {
-    if (signedOut) router.dismissTo("/");
+    if (signedOut) router.navigate("/");
   }, [signedOut]);
 
   if (state.status === "signedOut") return null;
 
   return (
-    <>
-      {/* Header action next to the title: refreshes a shown list, retries otherwise. */}
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <RefreshButton
-              accessibilityLabel={messages.refresh}
-              busy={busy}
-              onPress={state.status === "ready" ? refresh : retry}
-            />
-          ),
-        }}
-      />
+    <AppShell
+      title={messages.title}
+      active="risk"
+      // Header action next to the title: refreshes a shown list, retries otherwise.
+      action={
+        <RefreshButton
+          tone="onNavy"
+          accessibilityLabel={messages.refresh}
+          busy={busy}
+          onPress={state.status === "ready" ? refresh : retry}
+        />
+      }
+    >
       <ChurnRiskBody state={state} retry={retry} refresh={refresh} />
-    </>
+    </AppShell>
   );
 }
 
@@ -53,11 +51,9 @@ function ChurnRiskBody({
   retry: () => void;
   refresh: () => void;
 }) {
-  const insets = useSafeAreaInsets();
-
   if (state.status === "loading") {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
+      <View className="flex-1 items-center justify-center">
         <ActivityIndicator
           accessible
           accessibilityLabel={messages.loading}
@@ -69,10 +65,7 @@ function ChurnRiskBody({
 
   if (state.status === "failed") {
     return (
-      <View
-        className="flex-1 justify-center gap-4 bg-background p-6"
-        style={{ paddingBottom: insets.bottom }}
-      >
+      <View className="flex-1 justify-center gap-4 p-6">
         <Text className="font-sans text-base text-ink">{state.reason}</Text>
         <Button label={messages.retry} variant="secondary" onPress={retry} />
       </View>
@@ -88,9 +81,8 @@ function ChurnRiskBody({
   return (
     <FlatList
       testID="churn-risk-list"
-      className="flex-1 bg-background"
+      className="flex-1"
       contentContainerClassName="gap-3 p-4"
-      contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
       data={list.items}
       keyExtractor={(item) => item.customerId}
       // FlatList builds the RefreshControl (pull-to-refresh on touch devices).

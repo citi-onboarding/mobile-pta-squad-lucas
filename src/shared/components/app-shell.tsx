@@ -1,0 +1,235 @@
+import { useFocusEffect, useIsFocused } from "expo-router";
+import {
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { Animated, Easing, Platform, View } from "react-native";
+
+import { setSystemButtons } from "@/services/system-bars";
+import {
+  duration,
+  easing,
+  nativeDriver,
+  prefersReducedMotion,
+} from "@/shared/motion";
+
+import { FrameContext, type FrameProps, type Publish } from "./frame/context";
+import { FrameHeader } from "./frame/frame-header";
+import { FrameTabBar } from "./frame/frame-tab-bar";
+import { useChangeProgress } from "./frame/progress";
+import { enterTab, tabIndex } from "./frame/tabs";
+import { ThemeProvider, ThemeScope, useTheme } from "./theme";
+
+export type { AppTab } from "./frame/tabs";
+
+type AppShellProps = FrameProps & { children: ReactNode };
+
+// How far the content of a tab slides in from the side it comes from.
+const SLIDE = 24;
+
+/** The widest the signed-in app gets, in points. */
+export const FRAME_MAX_WIDTH = 600;
+const fill = { flex: 1 } as const;
+const column = {
+  flex: 1,
+  width: "100%",
+  maxWidth: FRAME_MAX_WIDTH,
+  alignSelf: "center",
+} as const;
+
+/**
+ * The change of tab, for the tab navigator. Only the content inside the light
+ * sheet changes: the header and the tab bar belong to AppFrame, outside the
+ * navigator, so they never leave the screen. The screen coming in fades in on
+ * top of the one going out, which stays opaque underneath until the new one
+ * covers it; when a platform drops the old screen early (Android), what shows
+ * through is the light sheet, never the navy background.
+ *
+ * `progress` goes from ±1 (off screen) to 0 (on screen).
+ */
+export const tabCrossFade = {
+  transitionSpec: {
+    animation: "timing" as const,
+    config: { duration: duration.tabFade, easing: Easing.linear },
+  },
+  // Transparent: the sheet behind (AppFrame) shows, in the theme's color.
+  sceneStyle: { backgroundColor: "transparent" },
+  sceneStyleInterpolator: ({
+    current,
+  }: {
+    current: { progress: Animated.AnimatedInterpolation<number> };
+  }) => ({
+    sceneStyle: {
+      opacity: current.progress.interpolate({
+        // Eased by hand: quick at first, settling as it reaches full.
+        inputRange: [-1, -0.85, -0.7, -0.5, 0.5, 0.7, 0.85, 1],
+        outputRange: [0, 0.55, 0.85, 1, 1, 0.85, 0.55, 0],
+        extrapolate: "clamp",
+      }),
+    },
+  }),
+};
+
+/**
+ * The signed-in frame, mounted once around the navigator: a navy header with
+ * the greeting and the screen title, the screens on a light sheet with
+ * rounded top corners (the portal's frame), and the tab bar. The focused
+ * screen tells it what to show through AppShell. With no screen asking for
+ * it (sign-in, session check), the navigator fills the window alone.
+ */
+export function AppFrame({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider>
+      <FrameBody>{children}</FrameBody>
+    </ThemeProvider>
+  );
+}
+
+function FrameBody({ children }: { children: ReactNode }) {
+  const [frame, setFrame] = useState<{
+    owner: object;
+    props: FrameProps;
+  } | null>(null);
+
+  const publish = useCallback<Publish>((owner, props) => {
+    setFrame((current) => {
+      if (props) return { owner, props };
+      return current?.owner === owner ? null : current;
+    });
+  }, []);
+
+  const on = frame !== null;
+  const { theme } = useTheme();
+  // The Android system buttons follow what is behind them: the theme's tab
+  // bar when signed in, the light sign-in otherwise.
+  useEffect(() => {
+    setSystemButtons(on ? theme : "light");
+  }, [on, theme]);
+  // Header and bar fade in when the frame appears.
+  const appear = useChangeProgress(on ? "on" : "off", duration.frame);
+
+  return (
+    <FrameContext.Provider value={publish}>
+      {/* The sign-in and the session check have no frame. */}
+      <ThemeScope className="flex-1 bg-frame">
+        {/* Signed in, the app is a phone-wide column: on a tablet or the
+              web it stays centered instead of stretching. Always mounted, so
+              the navigator never remounts. */}
+        <View style={on ? column : fill}>
+          {frame ? (
+            <Animated.View style={{ opacity: appear }}>
+              <FrameHeader
+                title={frame.props.title}
+                active={frame.props.active}
+                action={frame.props.action}
+              />
+            </Animated.View>
+          ) : null}
+          {/* The same View in both states, so the navigator never remounts. */}
+          <View
+            className={
+              on
+                ? "-mt-1 flex-1 overflow-hidden rounded-t-sheet bg-background"
+                : "flex-1"
+            }
+          >
+            {children}
+          </View>
+          {frame ? (
+            <Animated.View style={{ opacity: appear }}>
+              <FrameTabBar active={frame.props.active} />
+            </Animated.View>
+          ) : null}
+        </View>
+      </ThemeScope>
+    </FrameContext.Provider>
+  );
+}
+
+/**
+ * The content settling in as its screen fades in: it slides a little from the
+ * side of the tab it comes from. Opacity is the navigator's (tabCrossFade).
+ */
+function useContentEnter(index: number) {
+  const [enter] = useState(() => new Animated.Value(1));
+  const [side] = useState(() => new Animated.Value(0));
+
+  useFocusEffect(
+    useCallback(() => {
+      const from = enterTab(index);
+      if (from === index || prefersReducedMotion()) {
+        enter.setValue(1);
+        return;
+      }
+      side.setValue(Math.sign(index - from));
+      enter.setValue(0);
+      const motion = Animated.timing(enter, {
+        toValue: 1,
+        duration: duration.tabContent,
+        easing: easing.enter,
+        useNativeDriver: nativeDriver,
+      });
+      motion.start();
+      return () => motion.stop();
+    }, [index, enter, side]),
+  );
+
+  return { enter, side };
+}
+
+/**
+ * A signed-in screen: tells AppFrame its title, header action and active tab
+ * while it is focused, and renders its content on the sheet.
+ */
+export function AppShell({ title, active, action, children }: AppShellProps) {
+  const publish = useContext(FrameContext);
+  const [owner] = useState(() => ({}));
+  const focused = useIsFocused();
+  const { enter, side } = useContentEnter(tabIndex(active));
+
+  // Every render while focused: the action (a refresh button) changes as the
+  // screen loads. The frame does not re-render this screen, so no loop.
+  useEffect(() => {
+    if (focused) publish?.(owner, { title, active, action });
+  });
+  // Leaving (sign-out unmounts the home) takes the frame away with it.
+  useEffect(() => () => publish?.(owner, null), [publish, owner]);
+
+  // A tab out of sight stays mounted:
+  // on web the navigator hides it from screen readers, and `inert` also
+  // takes its buttons out of the keyboard order.
+  const box = useRef<View>(null);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const node = box.current as unknown as { inert?: boolean } | null;
+    if (node) node.inert = !focused;
+  }, [focused]);
+
+  return (
+    <Animated.View
+      ref={box}
+      style={{
+        flex: 1,
+        transform: [
+          {
+            translateX: Animated.multiply(
+              side,
+              enter.interpolate({
+                inputRange: [0, 1],
+                outputRange: [SLIDE, 0],
+              }),
+            ),
+          },
+        ],
+      }}
+    >
+      {/* The sheet's color, from the theme: covers whatever the screen
+          sits on. */}
+      <View className="flex-1 bg-background">{children}</View>
+    </Animated.View>
+  );
+}

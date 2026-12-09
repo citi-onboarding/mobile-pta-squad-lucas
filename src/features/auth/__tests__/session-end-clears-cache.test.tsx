@@ -1,10 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
-import { renderWithProviders, screen, userEvent, waitFor } from "@test/render";
+import { act, screen, userEvent, waitFor } from "@test/render";
+import { openApp } from "@test/signed-in-app";
 
 import { sessionStore, type SessionUserRole } from "@/services/session";
-
-import { ManagerApp } from "../index";
 
 const fetchMock = mockFetch();
 
@@ -34,14 +33,17 @@ async function seedSessionAndCopy() {
 }
 
 async function expectCopyRemovedAndOthersKept() {
-  await waitFor(async () =>
-    expect(await AsyncStorage.getItem(COPY_KEY)).toBeNull(),
-  );
+  // The real routes run under fake timers, and an async `waitFor` callback
+  // overlaps act() scopes there: let the pending work settle, then assert.
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(100);
+  });
+  expect(await AsyncStorage.getItem(COPY_KEY)).toBeNull();
   expect(await AsyncStorage.getItem("other:value")).toBe("kept");
 }
 
 async function renderApp() {
-  await renderWithProviders(<ManagerApp />);
+  await openApp();
 }
 
 describe("Cached data ends with the session", () => {

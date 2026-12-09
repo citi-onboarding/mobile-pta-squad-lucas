@@ -25,7 +25,7 @@ A signed-in manager SHALL see a tab bar with the tabs "Início" and "Risco", in 
 
 ### Requirement: Tab content is kept
 
-Each tab SHALL keep its content after it is first shown: returning to a tab MUST show the same content, scroll position and choices the manager left there, without showing the loading state again. A tab returning to view SHALL refresh its data in the background when the area defines a refresh.
+Each tab SHALL keep its content after it is first shown: returning to a tab MUST show the same content, scroll position and choices the manager left there, without showing the loading state again. Each area states in its own capability whether it refreshes in the background when its tab returns to view.
 
 #### Scenario: Returning to the list
 

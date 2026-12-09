@@ -1,9 +1,8 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
-import { renderWithProviders, screen, userEvent, waitFor } from "@test/render";
+import { act, screen, userEvent, waitFor } from "@test/render";
+import { openApp } from "@test/signed-in-app";
 
 import { sessionStore } from "@/services/session";
-
-import { ManagerApp } from "../index";
 
 const fetchMock = mockFetch();
 const secureStore = jest.requireMock("expo-secure-store") as {
@@ -62,19 +61,19 @@ async function press(name: string) {
 async function openHome() {
   await seed();
   fetchMock.mockResolvedValueOnce(jsonResponse(user));
-  await renderWithProviders(<ManagerApp />);
+  await openApp();
   await see("Olá, Fernanda");
 }
 
 async function openUnverifiedHome() {
   await seed();
   fetchMock.mockRejectedValueOnce(offline());
-  await renderWithProviders(<ManagerApp />);
+  await openApp();
   await see(NOTICE);
 }
 
 async function signInAsManager() {
-  await renderWithProviders(<ManagerApp />);
+  await openApp();
   await see("Comercial");
   await userEvent.type(screen.getByLabelText("E-mail"), user.email);
   await userEvent.type(screen.getByLabelText("Senha"), "segredo");
@@ -117,7 +116,10 @@ describe("Sign-out in progress", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     logout.resolve(noContent());
     await see("Comercial");
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    // The real routes run under fake timers (expo-router/testing-library).
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(800);
+    });
     expect(screen.queryByText("Olá, Fernanda")).not.toBeOnTheScreen();
     expect(secureStore.__data.size).toBe(0);
   });
@@ -129,7 +131,7 @@ describe("Secure storage failures", () => {
   it("shows the sign-in form when the stored session cannot be read", async () => {
     secureStore.getItemAsync.mockRejectedValueOnce(failure());
 
-    await renderWithProviders(<ManagerApp />);
+    await openApp();
 
     await see("Comercial");
   });
@@ -150,7 +152,7 @@ describe("Secure storage failures", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
     secureStore.deleteItemAsync.mockRejectedValueOnce(failure());
 
-    await renderWithProviders(<ManagerApp />);
+    await openApp();
 
     await see("Sua sessão expirou. Entre novamente.");
     await expect(asyncStorage.getItem(CACHE_KEY)).resolves.toBeNull();
@@ -178,7 +180,7 @@ describe("Secure storage failures", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(user));
     secureStore.setItemAsync.mockRejectedValueOnce(failure());
 
-    await renderWithProviders(<ManagerApp />);
+    await openApp();
 
     await see("Olá, Fernanda");
   });

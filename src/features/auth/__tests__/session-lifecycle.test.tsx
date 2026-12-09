@@ -1,9 +1,8 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
-import { renderWithProviders, screen, userEvent, waitFor } from "@test/render";
+import { act, screen, userEvent, waitFor } from "@test/render";
+import { openApp } from "@test/signed-in-app";
 
 import { sessionStore, type SessionUserRole } from "@/services/session";
-
-import { ManagerApp } from "../index";
 
 const fetchMock = mockFetch();
 const secureStore = jest.requireMock("expo-secure-store") as {
@@ -31,7 +30,7 @@ async function seedSession() {
 }
 
 async function renderApp() {
-  await renderWithProviders(<ManagerApp />);
+  await openApp();
 }
 
 const NETWORK_MESSAGE =
@@ -41,6 +40,8 @@ const SERVER_MESSAGE =
 const NOTICE = "Não foi possível verificar sua sessão.";
 const REFUSED_MESSAGE = "Este app é exclusivo para a gerência.";
 
+// The greeting is in the frame header now (auth REMOVED "Home greeting";
+// app-frame "Frame header"); the real routes provide that frame.
 function expectHome(firstName = "Fernanda") {
   expect(screen.queryByText(`Olá, ${firstName}`)).toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Sair" })).toBeOnTheScreen();
@@ -243,7 +244,10 @@ describe("Retry feedback", () => {
     );
 
     answer(jsonResponse(user()));
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    // The real routes run under fake timers (expo-router/testing-library).
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(800);
+    });
 
     expectSignInForm();
     expectNoHome();

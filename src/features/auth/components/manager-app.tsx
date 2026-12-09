@@ -34,7 +34,6 @@ export function ManagerApp({ renderSummary }: ManagerAppProps) {
   if (state.status === "signedIn") {
     const renderHome = (content: HomeContent = {}) => (
       <Home
-        name={state.user.name}
         verifyError={state.verifyError}
         verifying={state.verifying ?? false}
         signingOut={state.signingOut ?? false}

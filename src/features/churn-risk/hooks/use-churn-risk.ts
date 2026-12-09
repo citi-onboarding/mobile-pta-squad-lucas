@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { HttpError } from "@/services/http";
 import { reportSessionRejected, sessionStore } from "@/services/session";
@@ -91,6 +92,27 @@ export function useChurnRisk() {
   useEffect(() => {
     void fetchList();
   }, [fetchList]);
+
+  // The tab stays mounted: coming back to it keeps the list on screen and
+  // refreshes it quietly; a failure or a missing session loads again. The
+  // first focus is the mount, which already fetches.
+  const current = useRef(state);
+  useEffect(() => {
+    current.current = state;
+  }, [state]);
+  const focusedBefore = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!focusedBefore.current) {
+        focusedBefore.current = true;
+        return;
+      }
+      const { status } = current.current;
+      void (status === "failed" || status === "signedOut"
+        ? load()
+        : fetchList());
+    }, [fetchList, load]),
+  );
 
   // One value for the header button: a request runs while loading or refreshing.
   const busy =

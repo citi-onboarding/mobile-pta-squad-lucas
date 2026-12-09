@@ -1,10 +1,11 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, cleanup, fireEvent, screen, within } from "@test/render";
 import { renderRouterWithProviders } from "@test/render-router";
-import { Stack } from "expo-router";
+import { Tabs } from "expo-router";
 import { Text } from "react-native";
 
 import { sessionStore } from "@/services/session";
+import { AppFrame } from "@/shared/components";
 
 import { ChurnRiskList } from "../index";
 
@@ -80,7 +81,15 @@ function goOffline() {
 async function openList() {
   const result = await renderRouterWithProviders(
     {
-      _layout: () => <Stack />,
+      _layout: () => (
+        <AppFrame>
+          <Tabs
+            tabBar={() => null}
+            backBehavior="firstRoute"
+            screenOptions={{ headerShown: false }}
+          />
+        </AppFrame>
+      ),
       index: () => <Text>Início</Text>,
       "churn-risk": ChurnRiskList,
     },

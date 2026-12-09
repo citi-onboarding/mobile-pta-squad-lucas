@@ -2,6 +2,10 @@ export { Button } from "./button";
 export type { ButtonProps, ButtonVariant } from "./button";
 export { RefreshButton } from "./refresh-button";
 export type { RefreshButtonProps } from "./refresh-button";
+export { AppFrame, AppShell, tabCrossFade } from "./app-shell";
+export type { AppTab } from "./app-shell";
+export { Icon } from "./icon";
+export type { IconName } from "./icon";
 export {
   ThemeProvider,
   ThemeScope,

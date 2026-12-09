@@ -1,4 +1,5 @@
 export const messages = {
+  title: "Clientes em risco",
   loading: "Carregando clientes em risco…",
   empty: "Nenhum cliente em risco alto ou médio.",
   notCalculated: "O risco de churn ainda não foi calculado.",

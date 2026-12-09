@@ -1,7 +1,6 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
-import { renderWithProviders, screen, userEvent, waitFor } from "@test/render";
-
-import { ManagerApp } from "../index";
+import { screen, userEvent, waitFor } from "@test/render";
+import { openApp } from "@test/signed-in-app";
 
 const fetchMock = mockFetch();
 const secureStore = jest.requireMock("expo-secure-store") as {
@@ -35,7 +34,7 @@ const SERVER_MESSAGE =
 const REFUSED_MESSAGE = "Este app é exclusivo para a gerência.";
 
 async function renderApp() {
-  await renderWithProviders(<ManagerApp />);
+  await openApp();
 }
 
 /** Asserts (instead of throwing from a `getBy`) that the form is on screen. */

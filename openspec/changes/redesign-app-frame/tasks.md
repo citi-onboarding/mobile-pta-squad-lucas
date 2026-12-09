@@ -13,12 +13,12 @@
 
 ## 3. Cycle 1 — tabs, header and back (spec: app-frame Tabs of the signed-in app, Tab content is kept, Back behaviour of the tabs, Frame header; churn-risk Churn-risk tab)
 
-- [ ] 3.1 Red: developer writes tests with `expo-router/testing-library` for every scenario of these requirements (tab list and selected state, Início after sign-in and restore, no tab bar on the sign-in form, returning to Risco without the loading state, back from Risco shows Início, header greeting and titles, "Atualizar lista" in the header on Risco, list without a session); rewrite `churn-risk-navigation.test.tsx` for the tab; add signature-only placeholders
-- [ ] 3.2 Run the narrowest commands and confirm every new test fails on its assertion
-- [ ] 3.3 Obtain explicit confirmation before Green
-- [ ] 3.4 Green: `AppFrame`, `AppShell`, frame header and tab bar, `Tabs` layout with `backBehavior="firstRoute"`, the auth home and the churn-risk list inside `AppShell`, `src/services/haptics`, `src/services/system-bars`; remove the home's temporary button; rerun the tests
-- [ ] 3.5 Obtain explicit confirmation before Refactor
-- [ ] 3.6 Refactor or record why none is needed; rerun the tests
+- [x] 3.1 Red: developer writes tests with `expo-router/testing-library` for every scenario of these requirements (tab list and selected state, Início after sign-in and restore, no tab bar on the sign-in form, returning to Risco without the loading state, back from Risco shows Início, header greeting and titles, "Atualizar lista" in the header on Risco, list without a session); rewrite `churn-risk-navigation.test.tsx` for the tab; add signature-only placeholders
+- [x] 3.2 Run the narrowest commands and confirm every new test fails on its assertion
+- [x] 3.3 Obtain explicit confirmation before Green (João, 2026-12-09)
+- [x] 3.4 Green: `AppFrame`, `AppShell`, frame header and tab bar, `Tabs` layout with `backBehavior="firstRoute"`, the auth home and the churn-risk list inside `AppShell`, `src/services/haptics`, `src/services/system-bars`; remove the home's temporary button; rerun the tests (evidence: 18 cycle-1 tests pass; S1-05 auth tests now mount the real routes via `openApp`, greeting read from the header; full suite 153/153, typecheck, lint, format clean)
+- [x] 3.5 Obtain explicit confirmation before Refactor (João, 2026-12-09)
+- [x] 3.6 Refactor or record why none is needed; rerun the tests — not needed (João, 2026-12-09): the frame came from the reviewed preview already split into small files and the tests share one helper; the only duplication, the quiet refresh on returning to a tab, moves into a shared session query when `contract-alerts` needs it
 
 ## 4. Cycle 2 — profile card and sign-out (spec: app-frame Profile card; auth Sign-out in progress, Sign-out; removal of Home greeting)
 
@@ -41,7 +41,7 @@
 ## 6. Consolidation
 
 - [ ] 6.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm run doctor`
-- [ ] 6.2 Check by hand on Android (Samsung A34) and on web at 390 px and 1280 px: tabs, back, header, profile card, "Saindo…"; axe WCAG 2.1 AA on web
+- [ ] 6.2 Check by hand on Android (Samsung A34) and on web at 390 px and 1280 px: tabs, back, header, profile card, "Saindo…", the scroll position kept when returning to Risco and the header inside the safe areas (both not assertable under Jest); axe WCAG 2.1 AA on web
 - [ ] 6.3 Write `docs/changes/redesign-app-frame.md` from `docs/templates/change.md`, declaring the new native build
 - [ ] 6.4 Write `docs/adr/0002-signed-in-frame.md` from `docs/templates/adr.md`
 - [ ] 6.5 Obtain explicit confirmation immediately before archiving
