@@ -31,17 +31,17 @@
 
 ## 5. Cycle 3 — reduced motion, wide screens and off-screen tabs (spec: app-frame Reduced motion in the frame, Wide screens, Off-screen tabs are not reachable)
 
-- [ ] 5.1 Red: developer writes tests with the reduced-motion setting faked at `AccessibilityInfo` (tab change and profile card reach their final state at once), the window width set to 1280 (column no wider than 600), and the hidden tab inert on web; add signature-only placeholders
-- [ ] 5.2 Run the narrowest commands and confirm every new test fails on its assertion
-- [ ] 5.3 Obtain explicit confirmation before Green
-- [ ] 5.4 Green: motion checks in the frame, the centred column and `inert` on unfocused tabs; rerun the tests
-- [ ] 5.5 Obtain explicit confirmation before Refactor
-- [ ] 5.6 Refactor or record why none is needed; rerun the tests
+- [x] 5.1 Red: developer writes tests with the reduced-motion setting faked at `AccessibilityInfo` (tab change and profile card reach their final state at once), the window width set to 1280 (column no wider than 600), and the hidden tab inert on web; add signature-only placeholders
+- [x] 5.2 Run the narrowest commands and confirm every new test fails on its assertion
+- [x] 5.3 Obtain explicit confirmation before Green (João, 2026-12-09)
+- [x] 5.4 Green: motion checks in the frame, the centred column and `inert` on unfocused tabs; rerun the tests Done: only the profile card needed it (opens and closes at once with reduced motion); the tab change, the frame's appearance, the column and `inert` came with cycle 1 and their tests pass as regressions; 181 tests green
+- [x] 5.5 Obtain explicit confirmation before Refactor (João, 2026-12-09)
+- [x] 5.6 Refactor or record why none is needed; rerun the tests — not needed (João, 2026-12-09): two short reduced-motion branches following the pattern the tab change already uses
 
 ## 6. Consolidation
 
 - [ ] 6.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm run doctor`
-- [ ] 6.2 Check by hand on Android (Samsung A34) and on web at 390 px and 1280 px: tabs, back, header, profile card, "Saindo…", the scroll position kept when returning to Risco and the header inside the safe areas and Esc closing the profile card on web (not assertable under Jest); axe WCAG 2.1 AA on web
+- [ ] 6.2 Check by hand on Android (Samsung A34) and on web at 390 px and 1280 px: tabs, back, header, profile card, "Saindo…", the scroll position kept when returning to Risco and the header inside the safe areas Esc closing the profile card on web, the keyboard focus skipping the hidden tab on web, and the 600-point column measured at 1280 px (not assertable under Jest); axe WCAG 2.1 AA on web
 - [ ] 6.3 Write `docs/changes/redesign-app-frame.md` from `docs/templates/change.md`, declaring the new native build
 - [ ] 6.4 Write `docs/adr/0002-signed-in-frame.md` from `docs/templates/adr.md`
 - [ ] 6.5 Obtain explicit confirmation immediately before archiving

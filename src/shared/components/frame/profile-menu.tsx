@@ -13,7 +13,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { haptics } from "@/services/haptics";
 import { requestSignOut } from "@/services/session";
-import { duration, easing, nativeDriver, timed } from "@/shared/motion";
+import {
+  duration,
+  easing,
+  nativeDriver,
+  prefersReducedMotion,
+  timed,
+} from "@/shared/motion";
 
 import { Icon } from "../icon";
 import { ThemeScope, useElevation, useThemeColors } from "../theme";
@@ -53,6 +59,11 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
       setMeasured({ top: y + h + 8, right: width - (x + w) });
     });
     setOpen(true);
+    // Less motion: the card is simply there.
+    if (prefersReducedMotion()) {
+      shown.setValue(1);
+      return;
+    }
     shown.setValue(0);
     Animated.timing(shown, {
       toValue: 1,
@@ -65,6 +76,13 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
   const close = (then?: () => void) => {
     // While signing out neither a tap outside nor "back" closes the card.
     if (leaving) return;
+    // Less motion: the card is simply gone.
+    if (prefersReducedMotion()) {
+      shown.setValue(0);
+      setOpen(false);
+      then?.();
+      return;
+    }
     Animated.timing(shown, {
       toValue: 0,
       duration: timed(120),
