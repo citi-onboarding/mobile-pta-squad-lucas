@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
-import { haptics } from "@/services/haptics";
 import {
   AppShell,
   BottomSheet,
@@ -14,14 +13,16 @@ import {
   SheetRow,
   Skeleton,
   useElevation,
+  PullRefreshArea,
   useThemeColors,
+  usePullRefresh,
 } from "@/shared/components";
 import type {
   ContractAlert,
   ContractAlertKind,
 } from "@/shared/contract-alerts";
 import { formatCalendarDate, formatFetchTime } from "@/shared/utils";
-import { colors, radius } from "@/styles/tokens";
+import { radius } from "@/styles/tokens";
 
 import { useAlerts } from "../hooks/use-alerts";
 import { messages } from "../messages";
@@ -51,8 +52,11 @@ const tone: Record<
  */
 export function AlertsScreen() {
   const { state, busy, retry, refresh } = useAlerts();
-  const themed = useThemeColors();
   const signedOut = state.status === "signedOut";
+  const pulling = usePullRefresh(
+    state.status === "ready" && state.refreshing,
+    () => void refresh(),
+  );
   // The contract in the detail sheet, kept while the sheet slides away.
   const [opened, setOpened] = useState<ContractAlert | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -76,57 +80,48 @@ export function AlertsScreen() {
         />
       }
     >
-      <ScrollView
-        contentContainerClassName="gap-gutter px-screen pb-section pt-screen"
-        refreshControl={
-          state.status === "ready" ? (
-            <RefreshControl
-              refreshing={state.refreshing}
-              onRefresh={() => {
-                haptics.tap();
-                void refresh();
-              }}
-              colors={[colors.amber.DEFAULT]}
-              progressBackgroundColor={themed.surface}
-              tintColor={colors.amber.DEFAULT}
-            />
-          ) : undefined
-        }
+      <PullRefreshArea
+        indicator={state.status === "ready" ? pulling.indicator : null}
       >
-        {state.status === "loading" ? (
-          <LoadingAlerts />
-        ) : state.status === "failed" ? (
-          <StateCard icon="wifiOff" text={state.reason}>
-            <Button
-              label={messages.retry}
-              variant="secondary"
-              onPress={retry}
-            />
-          </StateCard>
-        ) : (
-          <>
-            {/* Always mounted, so that a notice is announced when it shows. */}
-            <View accessibilityLiveRegion="polite">
-              {state.refreshError || !state.fresh ? (
-                <View className="rounded-card bg-amber-soft px-4 py-3">
-                  <Text className="font-medium text-meta text-warning">
-                    {state.refreshError ??
-                      messages.offline(formatFetchTime(state.fetchedAt))}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <ContractAlerts
-              alerts={state.data}
-              onOpen={(alert) => {
-                setOpened(alert);
-                setSheetOpen(true);
-              }}
-            />
-            <OrdersUnavailable />
-          </>
-        )}
-      </ScrollView>
+        <ScrollView
+          contentContainerClassName="gap-gutter px-screen pb-section pt-screen"
+          {...(state.status === "ready" ? pulling.scrollProps : {})}
+        >
+          {state.status === "loading" ? (
+            <LoadingAlerts />
+          ) : state.status === "failed" ? (
+            <StateCard icon="wifiOff" text={state.reason}>
+              <Button
+                label={messages.retry}
+                variant="secondary"
+                onPress={retry}
+              />
+            </StateCard>
+          ) : (
+            <>
+              {/* Always mounted, so that a notice is announced when it shows. */}
+              <View accessibilityLiveRegion="polite">
+                {state.refreshError || !state.fresh ? (
+                  <View className="rounded-card bg-amber-soft px-4 py-3">
+                    <Text className="font-medium text-meta text-warning">
+                      {state.refreshError ??
+                        messages.offline(formatFetchTime(state.fetchedAt))}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+              <ContractAlerts
+                alerts={state.data}
+                onOpen={(alert) => {
+                  setOpened(alert);
+                  setSheetOpen(true);
+                }}
+              />
+              <OrdersUnavailable />
+            </>
+          )}
+        </ScrollView>
+      </PullRefreshArea>
       <ContractSheet
         alert={opened}
         open={sheetOpen}

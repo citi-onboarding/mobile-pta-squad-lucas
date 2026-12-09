@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { Animated, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Animated, ScrollView, Text, View } from "react-native";
 
-import { haptics } from "@/services/haptics";
 import { onSessionRejected, onSignedOut } from "@/services/session";
 import {
   AppShell,
@@ -12,7 +11,9 @@ import {
   RefreshButton,
   SegmentedControl,
   Skeleton,
+  PullRefreshArea,
   useThemeColors,
+  usePullRefresh,
 } from "@/shared/components";
 import {
   duration,
@@ -21,7 +22,7 @@ import {
   prefersReducedMotion,
 } from "@/shared/motion";
 import { formatFetchTime } from "@/shared/utils";
-import { colors, space } from "@/styles/tokens";
+import { space } from "@/styles/tokens";
 
 import { useChurnRisk } from "../hooks/use-churn-risk";
 import { messages } from "../messages";
@@ -131,7 +132,6 @@ function ChurnRiskBody({
   retry: () => void;
   refresh: () => void;
 }) {
-  const themed = useThemeColors();
   // Kept here, so it survives a refresh and a change of tab (the tab stays
   // mounted); a new session starts on "Todos" again.
   const [band, setBand] = useState<Filter>("ALL");
@@ -139,6 +139,10 @@ function ChurnRiskBody({
   // The customer in the detail sheet, kept while the sheet slides away.
   const [opened, setOpened] = useState<ChurnRiskItem | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const pulling = usePullRefresh(
+    state.status === "ready" && state.refreshing,
+    refresh,
+  );
 
   useEffect(() => {
     const reset = () => {
@@ -166,7 +170,7 @@ function ChurnRiskBody({
     );
   }
 
-  const { data: list, fresh, fetchedAt, refreshing, refreshError } = state;
+  const { data: list, fresh, fetchedAt, refreshError } = state;
   const listDate = list.calculatedAt ? formatDate(list.calculatedAt) : null;
   const notice =
     refreshError ??
@@ -204,66 +208,56 @@ function ChurnRiskBody({
           />
         </View>
       ) : null}
-      <ScrollView
-        testID="churn-risk-list"
-        className="flex-1"
-        contentContainerClassName="gap-gutter px-screen pb-section pt-gutter"
-        // Pull-to-refresh on touch devices, in the brand's amber.
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              haptics.tap();
-              refresh();
-            }}
-            colors={[colors.amber.DEFAULT]}
-            progressBackgroundColor={themed.surface}
-            tintColor={colors.amber.DEFAULT}
-          />
-        }
-      >
-        {/* Always mounted, so that a notice is announced when it shows up. */}
-        <View accessibilityLiveRegion="polite">
-          {notice ? (
-            <View className="rounded-card bg-amber-soft px-4 py-3">
-              <Text className="font-medium text-meta text-warning">
-                {notice}
-              </Text>
-            </View>
+      <PullRefreshArea indicator={pulling.indicator}>
+        <ScrollView
+          testID="churn-risk-list"
+          className="flex-1"
+          contentContainerClassName="gap-gutter px-screen pb-section pt-gutter"
+          {...pulling.scrollProps}
+        >
+          {/* Always mounted, so that a notice is announced when it shows up. */}
+          <View accessibilityLiveRegion="polite">
+            {notice ? (
+              <View className="rounded-card bg-amber-soft px-4 py-3">
+                <Text className="font-medium text-meta text-warning">
+                  {notice}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          {listDate ? (
+            <Text className="px-1 font-medium text-meta text-ink-muted">
+              {messages.calculatedOn(listDate)}
+            </Text>
           ) : null}
-        </View>
-        {listDate ? (
-          <Text className="px-1 font-medium text-meta text-ink-muted">
-            {messages.calculatedOn(listDate)}
-          </Text>
-        ) : null}
-        <Animated.View style={[{ gap: space.gutter }, swap]}>
-          {shown.length === 0 ? (
-            <StateCard
-              icon={list.calculatedAt ? "check" : "clock"}
-              text={
-                list.items.length > 0 && shownBand !== "ALL"
-                  ? messages.emptyBand[shownBand]
-                  : list.calculatedAt
-                    ? messages.empty
-                    : messages.notCalculated
-              }
-            />
-          ) : (
-            shown.map((item) => (
-              <RiskRow
-                key={item.customerId}
-                item={item}
-                listDate={listDate}
-                onOpen={() => {
-                  setOpened(item);
-                  setSheetOpen(true);
-                }}
+          <Animated.View style={[{ gap: space.gutter }, swap]}>
+            {shown.length === 0 ? (
+              <StateCard
+                icon={list.calculatedAt ? "check" : "clock"}
+                text={
+                  list.items.length > 0 && shownBand !== "ALL"
+                    ? messages.emptyBand[shownBand]
+                    : list.calculatedAt
+                      ? messages.empty
+                      : messages.notCalculated
+                }
               />
-            ))
-          )}
-        </Animated.View>
-      </ScrollView>
+            ) : (
+              shown.map((item) => (
+                <RiskRow
+                  key={item.customerId}
+                  item={item}
+                  listDate={listDate}
+                  onOpen={() => {
+                    setOpened(item);
+                    setSheetOpen(true);
+                  }}
+                />
+              ))
+            )}
+          </Animated.View>
+        </ScrollView>
+      </PullRefreshArea>
       <RiskDetailSheet
         item={opened}
         open={sheetOpen}

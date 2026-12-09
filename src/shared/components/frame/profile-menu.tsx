@@ -133,7 +133,7 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
         navigationBarTranslucent
         onRequestClose={() => close()}
       >
-        <ThemeScope className="flex-1">
+        <ThemeScope fade className="flex-1">
           <Pressable
             accessibilityLabel="Fechar perfil"
             style={{ flex: 1 }}

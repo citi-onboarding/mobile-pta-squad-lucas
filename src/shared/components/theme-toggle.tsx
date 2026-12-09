@@ -234,7 +234,10 @@ export function DarkModeRow() {
       }}
       className="flex-row items-center gap-3 px-4 py-3 active:bg-sunken"
     >
-      <View className="h-8 w-8 items-center justify-center overflow-hidden rounded-md bg-navy">
+      {/* Navy ground when dark, the light surface when light. */}
+      <View
+        className={`h-8 w-8 items-center justify-center overflow-hidden rounded-md ${dark ? "bg-navy" : "bg-sunken"}`}
+      >
         <View style={{ transform: [{ scale: 0.86 }] }}>
           <ThemeBulb lit={!dark} />
         </View>

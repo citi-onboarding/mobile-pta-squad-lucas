@@ -148,7 +148,7 @@ export function BottomSheet({
     >
       {/* Gestures inside a Modal need their own root on Android. */}
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <ThemeScope className="flex-1 justify-end">
+        <ThemeScope fade className="flex-1 justify-end">
           <Animated.View
             style={{
               position: "absolute",
