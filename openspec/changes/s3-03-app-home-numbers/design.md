@@ -25,7 +25,8 @@ Introduce `src/features/summary/` to fetch, cache, and render the manager's week
   - Existing `auth` unit/integration tests that mount `<ManagerApp />` without `renderSummary` remain isolated and pass without extra network stubs.
 - **HTTP & Offline Cache Boundary (`R5`):**
   - `src/features/summary/services/get-summary.ts` passes the `credential` option to the shared HTTP client and wraps each portal request in `fetchWithCache`.
-  - `fetchWithCache` returns `{ data, fresh, fetchedAt }`. The UI uses `fetchedAt` for the last-updated label and offline banner. The helper falls back to cache only on connectivity errors.
+  - `fetchWithCache` returns `{ data, fresh, fetchedAt }`. The UI uses `fetchedAt` for the last-updated label and offline banner, adding the day when it is not today. The helper falls back to cache only on connectivity errors.
+  - `services/guards.ts` checks every response body inside the cached request, so a body outside the contract throws `InvalidSummaryResponse` before it reaches the cache, as `churn-risk` does.
 - **Design Tokens (`R6`):**
   - Extend `src/styles/tokens.json` with semantic tokens matching the prototype without introducing literal hex values in TSX:
     - `hero`: `#0F1B3D` (dark navy hero card background)

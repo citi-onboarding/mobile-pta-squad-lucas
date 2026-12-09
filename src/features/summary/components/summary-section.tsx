@@ -14,7 +14,7 @@ import type { SummarySectionProps, WeeklyRevenue } from "../types";
 import {
   formatBrl,
   formatChangePct,
-  formatTime,
+  formatFetchTime,
   formatWeekRange,
   shiftCalendarDay,
 } from "../utils/format";
@@ -117,7 +117,7 @@ function SummaryContent({
   const nextWeek = shiftCalendarDay(selectedStart, 7);
   const revenue = weekStart ? historical?.data : data.revenue;
   const snapshot = weekStart ? historical : current;
-  const formattedTime = snapshot ? formatTime(snapshot.fetchedAt) : null;
+  const formattedTime = snapshot ? formatFetchTime(snapshot.fetchedAt) : null;
   const offline = snapshot && !snapshot.fresh && formattedTime;
   const refreshing = pending === "refreshing";
 
@@ -220,7 +220,7 @@ function SummaryContent({
         <Text className="font-medium text-xs text-homeMuted">
           {current.fresh
             ? messages.currentIndicators
-            : messages.offlineIndicators(formatTime(current.fetchedAt))}
+            : messages.offlineIndicators(formatFetchTime(current.fetchedAt))}
         </Text>
       ) : null}
       <View className="flex-row gap-3">

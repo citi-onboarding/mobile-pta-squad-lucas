@@ -18,14 +18,14 @@ Show weekly revenue, the previous-week comparison, overdue customers and balance
 
 - Added the `summary` feature and composed it with the signed-in screen in `src/app/index.tsx`. The features exchange content and refresh controls through the `renderHome` slot.
 - Styled the fixed DistriLux header, bottom navigation, and summary cards with the portal's brand colors in `src/styles/tokens.json`.
-- Loaded current indicators from the manager-only `/api/v1/dashboard/summary` endpoint and historical revenue from `/api/v1/dashboard/weekly-revenue?weekStart=YYYY-MM-DD`. Both requests use the portal HTTP client and `fetchWithCache`. Each historical week has its own cache entry.
+- Loaded current indicators from the manager-only `/api/v1/dashboard/summary` endpoint and historical revenue from `/api/v1/dashboard/weekly-revenue?weekStart=YYYY-MM-DD`. Both requests use the portal HTTP client and `fetchWithCache`. Each historical week has its own cache entry. Each body is checked against the contract before it is cached; a body outside it is a failed load.
 
 ## Resulting behavior
 
 - The app opens on the current week and shows the comparison, overdue and churn-risk indicators, and seller totals. The week controls load historical revenue and identify overdue and churn risk as current indicators.
 - The header and bottom bar stay visible while scrolling. `Início` restores the current week, `Risco` opens `/churn-risk`, `Avisos` appears as unavailable pending its dedicated screen, and `Sair` ends the session.
 - Pull down from the top of the native screen or tap `Atualizar` to refresh through the portal. The selected historical week refreshes alongside the current snapshot.
-- A connectivity failure shows the selected week's saved data and retrieval time when available. A missing snapshot shows a retry action. A `401` from either endpoint ends the session and clears cached data.
+- A connectivity failure shows the selected week's saved data and retrieval time when available, with the day when the data is not from today. A missing snapshot shows a retry action. A `401` from either endpoint ends the session and clears cached data.
 
 ## Impact
 

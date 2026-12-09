@@ -9,7 +9,7 @@ When a manager is signed in, the application MUST fetch `GET /api/v1/dashboard/s
 #### Scenario: Summary loads successfully from the portal API
 
 - **WHEN** the signed-in manager opens the home screen and `GET /api/v1/dashboard/summary` returns `200` with revenue, overdue, and churn-risk data
-- **THEN** the screen MUST display the weekly revenue in BRL, the percentage variation against the previous week, the overdue customer count and overdue BRL total, the `alto` and `médio` churn-risk counts, each seller's revenue in BRL, and the last-updated time (`atualizado às HH:mm`).
+- **THEN** the screen MUST display the weekly revenue in BRL, the percentage variation against the previous week, the overdue customer count and overdue BRL total, the `alto` and `médio` churn-risk counts, each seller's revenue in BRL, and the last-updated time (`atualizado às HH:mm`, or `atualizado em dd/MM às HH:mm` when the data was fetched on another day).
 
 #### Scenario: Previous week has zero baseline
 
@@ -44,7 +44,13 @@ The summary loader MUST use the shared offline cache helper (`fetchWithCache`) s
 
 - **WHEN** the summary was previously loaded and a subsequent fetch fails due to a network error
 - **THEN** the screen MUST keep displaying the cached numbers
-- **AND** MUST display an offline warning banner including the timestamp of the cached snapshot.
+- **AND** MUST display an offline warning banner including the timestamp of the cached snapshot, with the day (`dd/MM`) when the snapshot is not from today.
+
+#### Scenario: Response outside the contract
+
+- **WHEN** the portal answers the summary or a historical week with a body outside the expected contract
+- **THEN** the body MUST NOT be stored in the offline cache
+- **AND** the screen MUST treat it as a failed load instead of rendering it.
 
 #### Scenario: Network fails with no cached copy available
 

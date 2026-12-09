@@ -19,11 +19,24 @@ export function formatChangePct(changePct: number): string {
   return `${sign}${percentFormatter.format(Math.abs(changePct))}%`;
 }
 
-/** Formats a local timestamp as `HH:mm`. */
-export function formatTime(date: Date): string {
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${hours}:${minutes}`;
+const pad = (value: number) => String(value).padStart(2, "0");
+
+const hourMinute = (date: Date) =>
+  `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
+function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+/** `às HH:mm` when `fetchedAt` is today, `em dd/MM às HH:mm` otherwise. */
+export function formatFetchTime(fetchedAt: Date, now = new Date()): string {
+  if (isSameDay(fetchedAt, now)) return `às ${hourMinute(fetchedAt)}`;
+  const day = `${pad(fetchedAt.getDate())}/${pad(fetchedAt.getMonth() + 1)}`;
+  return `em ${day} às ${hourMinute(fetchedAt)}`;
 }
 
 export function shiftCalendarDay(day: string, days: number): string {

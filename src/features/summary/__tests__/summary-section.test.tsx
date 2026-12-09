@@ -230,6 +230,20 @@ describe("SummarySection", () => {
     );
   });
 
+  it("shows the load error instead of breaking when the summary body is outside the contract", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ revenue: null }));
+
+    await renderWithProviders(
+      <SummarySection credential={TOKEN} onUnauthorized={jest.fn()} />,
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Não foi possível carregar os números da semana."),
+      ).toBeOnTheScreen(),
+    );
+  });
+
   it("invokes onUnauthorized when the summary endpoint answers 401", async () => {
     const onUnauthorized = jest.fn();
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));

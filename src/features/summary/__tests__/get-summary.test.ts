@@ -1,6 +1,6 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 
-import { getSummary } from "../services/get-summary";
+import { getSummary, getWeeklyRevenue } from "../services/get-summary";
 import type { DashboardSummary } from "../types";
 
 const fetchMock = mockFetch();
@@ -69,6 +69,30 @@ describe("getSummary", () => {
     await expect(getSummary(TOKEN)).rejects.toMatchObject({
       name: "HttpError",
       status: 401,
+    });
+  });
+  it("rejects a body outside the contract and keeps the previous cached copy", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(SAMPLE_SUMMARY));
+    await getSummary(TOKEN);
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ unexpected: true }));
+    await expect(getSummary(TOKEN)).rejects.toMatchObject({
+      name: "InvalidSummaryResponse",
+    });
+
+    fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
+    const offline = await getSummary(TOKEN);
+    expect(offline.fresh).toBe(false);
+    expect(offline.data).toEqual(SAMPLE_SUMMARY);
+  });
+
+  it("rejects a weekly revenue body outside the contract", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ ...SAMPLE_SUMMARY.revenue, totalCents: "38561400" }),
+    );
+
+    await expect(getWeeklyRevenue(TOKEN, "2026-11-16")).rejects.toMatchObject({
+      name: "InvalidSummaryResponse",
     });
   });
 });
