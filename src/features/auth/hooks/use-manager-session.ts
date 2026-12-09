@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { HttpError } from "@/services/http";
 import {
+  announceSignedIn,
   announceSignedOut,
   onSessionRejected,
   onSignOutRequested,
@@ -64,6 +65,14 @@ export function useManagerSession() {
   useEffect(() => {
     currentState.current = state;
   }, [state]);
+
+  // A session started (sign-in, or a stored one restored, verified or not):
+  // the tabs that were mounted before it read their data now. A retry of the
+  // check keeps the same session and announces nothing.
+  const signedIn = state.status === "signedIn";
+  useEffect(() => {
+    if (signedIn) announceSignedIn();
+  }, [signedIn]);
 
   // A data query rejected by the server ends the session like a `401` on restore.
   useEffect(

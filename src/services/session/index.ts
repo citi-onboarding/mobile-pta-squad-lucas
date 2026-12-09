@@ -14,3 +14,4 @@ export {
   onSignedOut,
   requestSignOut,
 } from "./sign-out";
+export { announceSignedIn, onSignedIn } from "./signed-in";

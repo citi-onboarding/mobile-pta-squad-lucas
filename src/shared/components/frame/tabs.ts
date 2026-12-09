@@ -1,6 +1,6 @@
 import type { IconName } from "../icon";
 
-export type AppTab = "home" | "risk";
+export type AppTab = "home" | "risk" | "alerts";
 
 export const tabs: {
   key: AppTab;
@@ -10,6 +10,7 @@ export const tabs: {
 }[] = [
   { key: "home", label: "Início", icon: "home", href: "/" },
   { key: "risk", label: "Risco", icon: "risk", href: "/churn-risk" },
+  { key: "alerts", label: "Avisos", icon: "alert", href: "/alerts" },
 ];
 
 export const tabIndex = (tab: AppTab) => tabs.findIndex((t) => t.key === tab);

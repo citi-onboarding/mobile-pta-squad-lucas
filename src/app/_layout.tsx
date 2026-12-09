@@ -27,6 +27,9 @@ export default function RootLayout() {
         >
           <Tabs.Screen name="index" />
           <Tabs.Screen name="churn-risk" />
+          {/* Mounted with the app, so that the tab's badge is ready after
+              signing in without visiting it. */}
+          <Tabs.Screen name="alerts" options={{ lazy: false }} />
         </Tabs>
       </AppFrame>
     </AppProviders>

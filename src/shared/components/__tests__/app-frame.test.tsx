@@ -3,6 +3,8 @@ import { act, fireEvent, screen, userEvent } from "@test/render";
 import {
   LIST,
   churnRiskCalls,
+  contract,
+  contracts,
   findTabBar,
   list,
   login,
@@ -21,11 +23,12 @@ const ALL_ROUTES = {
   "/api/v1/auth/login": login,
   "/api/v1/auth/me": me,
   "/api/v1/churn-risk": list,
+  "/api/v1/contracts": () => contracts(),
 };
 
 const CUSTOMER = LIST.items[0].customerName;
 
-async function chooseTab(name: string) {
+async function chooseTab(name: string | RegExp) {
   await act(async () => {
     fireEvent.press(await screen.findByRole("tab", { name }));
   });
@@ -37,7 +40,7 @@ function expectSelected(name: string, selected: boolean) {
 }
 
 describe("Tabs of the signed-in app", () => {
-  it("shows the tabs Início and Risco, in that order, after signing in, with Início selected", async () => {
+  it("shows the tabs Início, Risco and Avisos, in that order, after signing in, with Início selected", async () => {
     serve(fetchMock, ALL_ROUTES);
     await openApp();
 
@@ -49,9 +52,10 @@ describe("Tabs of the signed-in app", () => {
     await userEvent.press(screen.getByRole("button", { name: "Entrar" }));
 
     await findTabBar();
-    expect(tabNames()).toEqual(["Início", "Risco"]);
+    expect(tabNames()).toEqual(["Início", "Risco", "Avisos"]);
     expectSelected("Início", true);
     expectSelected("Risco", false);
+    expectSelected("Avisos", false);
   });
 
   it("shows Início as the selected tab after restoring a session", async () => {
@@ -75,6 +79,30 @@ describe("Tabs of the signed-in app", () => {
     expect(await screen.findByText(CUSTOMER)).toBeOnTheScreen();
     expectSelected("Risco", true);
     expectSelected("Início", false);
+  });
+
+  it("shows the contract alerts and selects Avisos when the manager chooses it", async () => {
+    await seedSession();
+    serve(fetchMock, {
+      ...ALL_ROUTES,
+      "/api/v1/contracts": () =>
+        contracts([
+          contract("CT-2026-003", {
+            kind: "NOTICE_OVERDUE",
+            customer: { code: "C-0042", name: "Luz & Cia" },
+            daysUntilDeadline: -3,
+            noticeDeadline: "2026-12-06",
+          }),
+        ]),
+    });
+    await openApp();
+
+    await chooseTab(/^Avisos/);
+
+    expect(await screen.findByText("Luz & Cia")).toBeOnTheScreen();
+    expect(screen.getByRole("tab", { name: /^Avisos/ })).toBeSelected();
+    expectSelected("Início", false);
+    expectSelected("Risco", false);
   });
 
   it("keeps the active tab when the manager chooses it again", async () => {
@@ -165,6 +193,22 @@ describe("Frame header", () => {
     ).toBeOnTheScreen();
     expect(
       screen.getByRole("button", { name: "Atualizar lista" }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows the title Avisos and the Atualizar avisos action on Avisos", async () => {
+    await seedSession();
+    serve(fetchMock, ALL_ROUTES);
+    await openApp();
+
+    await chooseTab(/^Avisos/);
+
+    expect(
+      await screen.findByRole("header", { name: "Avisos" }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Olá, Fernanda")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Atualizar avisos" }),
     ).toBeOnTheScreen();
   });
 

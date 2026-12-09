@@ -4,7 +4,13 @@ import { Animated, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { haptics } from "@/services/haptics";
-import { nativeDriver, prefersReducedMotion, spring } from "@/shared/motion";
+import { useAlertCount } from "@/shared/contract-alerts";
+import {
+  easing,
+  nativeDriver,
+  prefersReducedMotion,
+  spring,
+} from "@/shared/motion";
 import { colors } from "@/styles/tokens";
 
 import { Icon } from "../icon";
@@ -21,6 +27,8 @@ const PILL = { width: 56, height: 30, top: 8 };
  * together.
  */
 export function FrameTabBar({ active }: { active: AppTab }) {
+  // The contract alerts asking for action, from the last read (US-017).
+  const alertCount = useAlertCount();
   const themed = useThemeColors();
   const chrome = useElevation("chrome");
   const insets = useSafeAreaInsets();
@@ -96,12 +104,13 @@ export function FrameTabBar({ active }: { active: AppTab }) {
       ) : null}
       {tabs.map((tab, i) => {
         const on = tab.key === active;
+        const count = tab.key === "alerts" ? alertCount : undefined;
         const lit = i === index || i === from ? onTab(i) : 0;
         return (
           <Pressable
             key={tab.key}
             accessibilityRole="tab"
-            accessibilityLabel={tab.label}
+            accessibilityLabel={count ? `${tab.label} (${count})` : tab.label}
             accessibilityState={{ selected: on }}
             aria-selected={on}
             onPress={() => {
@@ -129,6 +138,7 @@ export function FrameTabBar({ active }: { active: AppTab }) {
                   color={colors.navy.DEFAULT}
                 />
               </Animated.View>
+              {count ? <CountBadge count={count} /> : null}
             </View>
             <View className="mt-1 items-center">
               <Text className="font-medium text-caption text-ink-muted">
@@ -147,5 +157,54 @@ export function FrameTabBar({ active }: { active: AppTab }) {
         );
       })}
     </View>
+  );
+}
+
+/**
+ * The alert count on a tab. A new count pops in so the change is noticed; the
+ * animation belongs to the badge itself, so it stops with it when the badge or
+ * the bar leaves, and it does not run when the device asks for less motion.
+ */
+function CountBadge({ count }: { count: number }) {
+  const [pop] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    pop.setValue(0);
+    const motion = Animated.timing(pop, {
+      toValue: 1,
+      duration: 380,
+      easing: easing.enter,
+      useNativeDriver: nativeDriver,
+    });
+    motion.start();
+    return () => motion.stop();
+  }, [count, pop]);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        left: 31,
+        top: 0,
+        transform: [
+          {
+            scale: pop.interpolate({
+              inputRange: [0, 0.6, 1],
+              outputRange: [0.6, 1.15, 1],
+            }),
+          },
+        ],
+      }}
+    >
+      <View
+        className="h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-chrome bg-danger px-1"
+        accessible={false}
+      >
+        <Text className="font-bold text-[10px] leading-[12px] tabular-nums text-ink-inverse">
+          {count}
+        </Text>
+      </View>
+    </Animated.View>
   );
 }
