@@ -17,6 +17,7 @@ export type SessionState =
   | { status: "signedOut"; notice: string | null }
   | {
       status: "signedIn";
+      credential: string;
       user: SessionUser;
       verifyError: string | null;
       /** A check started by `retry` is pending. */
@@ -83,6 +84,7 @@ export function useManagerSession() {
         } else {
           setState({
             status: "signedIn",
+            credential: stored.credential,
             user: stored.user,
             verifyError: signInFailureMessage(error),
           });
@@ -100,7 +102,12 @@ export function useManagerSession() {
         .save({ credential: stored.credential, user: me })
         .catch(() => undefined);
       if (startedAt !== signOutCount.current) return;
-      setState({ status: "signedIn", user: me, verifyError: null });
+      setState({
+        status: "signedIn",
+        credential: stored.credential,
+        user: me,
+        verifyError: null,
+      });
     },
     [rejectSession],
   );
@@ -145,7 +152,12 @@ export function useManagerSession() {
           await rejectSession(accessToken, messages.sessionNotSaved);
           return;
         }
-        setState({ status: "signedIn", user, verifyError: null });
+        setState({
+          status: "signedIn",
+          credential: accessToken,
+          user,
+          verifyError: null,
+        });
       } catch (error) {
         setState({ status: "signedOut", notice: signInFailureMessage(error) });
       } finally {
@@ -154,6 +166,12 @@ export function useManagerSession() {
     },
     [rejectSession],
   );
+
+  const expireSession = useCallback(async () => {
+    signOutCount.current += 1;
+    await endLocalSession();
+    setState({ status: "signedOut", notice: messages.expired });
+  }, []);
 
   const signOut = useCallback(async () => {
     if (signOutPending.current) return;
@@ -171,5 +189,5 @@ export function useManagerSession() {
     setState({ status: "signedOut", notice: null });
   }, []);
 
-  return { state, signingIn, signIn, signOut, retry };
+  return { state, signingIn, signIn, signOut, retry, expireSession };
 }

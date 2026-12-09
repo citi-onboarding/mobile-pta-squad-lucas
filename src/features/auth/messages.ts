@@ -1,4 +1,7 @@
 export const messages = {
+  home: "Início",
+  risk: "Risco",
+  alerts: "Avisos",
   title: "Comercial",
   subtitle: "Entre com o mesmo e-mail e senha do portal.",
   emailLabel: "E-mail",
@@ -26,5 +29,6 @@ export const messages = {
     "Não foi possível salvar sua sessão neste aparelho. Tente novamente.",
   signOut: "Sair",
   greeting: (firstName: string) => `Olá, ${firstName}`,
+  thisWeek: "Esta semana",
   managerOnly: "Este app é exclusivo para a gerência.",
 } as const;
