@@ -440,7 +440,7 @@ describe("Prototype refinements", () => {
     expect(
       screen.getByRole("button", { name: "Início", selected: true }),
     ).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Risco" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Risco" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Avisos" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Sair" })).toBeOnTheScreen();
     expect(

@@ -31,6 +31,7 @@ to date as the change evolves.
 | Change ID                | Title                              | Status      | Related ADRs |
 | ------------------------ | ---------------------------------- | ----------- | ------------ |
 | s3-03-app-home-numbers   | Manager home screen weekly summary | in-progress | —            |
+| s3-06-churn-risk         | Churn-risk list in the manager app | in-progress | —            |
 | s1-05-session-hardening  | Session end hardening              | in-progress | —            |
 | s1-05-offline-data       | Offline data                       | in-progress | —            |
 | s1-05-manager-app-access | Manager app access                 | in-progress | —            |

@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import type { ReactNode } from "react";
 import {
   Platform,
@@ -202,7 +203,12 @@ export function Home({
             selected
             onPress={onHome}
           />
-          <BottomAction icon="risk" label={messages.risk} disabled />
+          <BottomAction
+            icon="risk"
+            label={messages.risk}
+            disabled={signingOut}
+            onPress={() => router.push("/churn-risk")}
+          />
           <BottomAction icon="alerts" label={messages.alerts} disabled />
           <BottomAction
             icon="signOut"

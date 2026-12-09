@@ -23,7 +23,7 @@ Show weekly revenue, the previous-week comparison, overdue customers and balance
 ## Resulting behavior
 
 - The app opens on the current week and shows the comparison, overdue and churn-risk indicators, and seller totals. The week controls load historical revenue and identify overdue and churn risk as current indicators.
-- The header and bottom bar stay visible while scrolling. `Início` restores the current week and `Sair` ends the session. `Risco` and `Avisos` appear as unavailable pending their dedicated screens.
+- The header and bottom bar stay visible while scrolling. `Início` restores the current week, `Risco` opens `/churn-risk`, `Avisos` appears as unavailable pending its dedicated screen, and `Sair` ends the session.
 - Pull down from the top of the native screen or tap `Atualizar` to refresh through the portal. The selected historical week refreshes alongside the current snapshot.
 - A connectivity failure shows the selected week's saved data and retrieval time when available. A missing snapshot shows a retry action. A `401` from either endpoint ends the session and clears cached data.
 

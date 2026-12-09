@@ -24,6 +24,10 @@ jest.mock("@expo-google-fonts/barlow", () => ({
   Barlow_600SemiBold: "Barlow_600SemiBold",
 }));
 
+// Tailwind directives in the stylesheet are compiled by Metro, not by Jest.
+// Only a test that mounts the real `src/app` layout imports it.
+jest.mock("@/styles/global.css", () => ({}));
+
 // In-memory fake of the native secure storage. Tests inspect or seed the
 // backing map through `jest.requireMock("expo-secure-store").__data`.
 jest.mock("expo-secure-store", () => {
