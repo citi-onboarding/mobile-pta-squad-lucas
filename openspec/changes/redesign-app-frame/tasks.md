@@ -8,8 +8,8 @@
 
 ## 2. Setup — dependencies and tokens (no behaviour)
 
-- [ ] 2.1 Install `expo-haptics` and `expo-navigation-bar` with `pnpm exec expo install`, pinned; add the config plugin and the `app.json` changes (name, icon, splash, `userInterfaceStyle`); run `pnpm run doctor`
-- [ ] 2.2 Carry over the token additions (`tokens.json`, `tokens.ts`, `tailwind.config.js`) and `src/shared/motion`; run `pnpm typecheck` and `pnpm lint`
+- [x] 2.1 Install `expo-haptics` and `expo-navigation-bar` with `pnpm exec expo install`, pinned; add the config plugin and the `app.json` changes (name, icon, splash, `userInterfaceStyle`); run `pnpm run doctor` (evidence: both pinned at 57.0.3; doctor fails only on 6 pre-existing patch mismatches of untouched packages, 16/17 checks pass)
+- [x] 2.2 Carry over the token additions (`tokens.json`, `tokens.ts`, `tailwind.config.js`) and `src/shared/motion`; run `pnpm typecheck` and `pnpm lint` (evidence: typecheck, lint, format:check clean; 140/140 tests pass; theme fixed to light in `theme.tsx`, `bulb` tokens left to `app-dark-theme`)
 
 ## 3. Cycle 1 — tabs, header and back (spec: app-frame Tabs of the signed-in app, Tab content is kept, Back behaviour of the tabs, Frame header; churn-risk Churn-risk tab)
 

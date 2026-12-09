@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "nativewind-boilerplate",
+    "name": "DistriLux",
     "slug": "nativewind-boilerplate",
     "scheme": "citiboilerplate",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "icon": "./assets/images/icon.png",
     "ios": {
       "supportsTablet": true,
@@ -15,7 +15,7 @@
       "package": "br.org.citi.boilerplate",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#0B1633"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -35,10 +35,17 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#F5F5F5"
+          "imageWidth": 220,
+          "backgroundColor": "#0B1633"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
