@@ -4,7 +4,7 @@ import { renderRouterWithProviders } from "@test/render-router";
 import { Tabs } from "expo-router";
 import { Text } from "react-native";
 
-import { sessionStore } from "@/services/session";
+import { announceSignedOut, sessionStore } from "@/services/session";
 import { AppFrame } from "@/shared/components";
 
 import { ChurnRiskList } from "../index";
@@ -139,6 +139,8 @@ async function fetchOnceAt(time: Date, body: unknown = FIRST_LIST) {
   await openList();
   await rows();
   await cleanup();
+  // A new launch: the list kept in memory is gone, the stored copy stays.
+  announceSignedOut();
 }
 
 function liveRegionAround(
@@ -154,6 +156,9 @@ function liveRegionAround(
 
 beforeEach(async () => {
   jest.useFakeTimers({ advanceTimers: true });
+  // The last list of a session is kept per query while the session lasts; a new
+  // test starts a new session.
+  announceSignedOut();
   jest.setSystemTime(new Date(2026, 11, 8, 9, 0));
   await sessionStore.save({
     credential: CREDENTIAL,

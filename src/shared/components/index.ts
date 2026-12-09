@@ -14,5 +14,7 @@ export {
   useTheme,
   useThemeColors,
 } from "./theme";
+export { SegmentedControl } from "./segmented-control";
+export type { Segment } from "./segmented-control";
 export { PressableScale } from "./pressable-scale";
 export { Skeleton } from "./skeleton";
