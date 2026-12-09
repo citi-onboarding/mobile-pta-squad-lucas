@@ -1,19 +1,13 @@
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import {
   Animated,
   Easing,
-  type GestureResponderEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Platform,
   View,
 } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, { Path, Rect } from "react-native-svg";
 
 import { haptics } from "@/services/haptics";
@@ -27,7 +21,7 @@ const native = Platform.OS !== "web";
 const TRAVEL = 80;
 // How far the list goes down to make room for the plug.
 const ROOM = 64;
-const SIZE = 40;
+const SIZE = 44;
 
 /**
  * The plug as a spinner: a coiled cord bent into a ring, with the plug at its
@@ -41,7 +35,7 @@ function CoiledPlug({ gap }: { gap: string }) {
       <Path
         d="M34.12 15 A14 14 0 1 1 22 8"
         stroke={amber}
-        strokeWidth={3.6}
+        strokeWidth={4.2}
         strokeLinecap="round"
         fill="none"
       />
@@ -49,8 +43,8 @@ function CoiledPlug({ gap }: { gap: string }) {
       <Path
         d="M34.12 15 A14 14 0 1 1 22 8"
         stroke={gap}
-        strokeWidth={3.8}
-        strokeDasharray="1.1 3.1"
+        strokeWidth={4.4}
+        strokeDasharray="0.7 1.5"
         fill="none"
       />
       {/* The plug, pointing the way the ring turns. */}
@@ -69,18 +63,19 @@ function CoiledPlug({ gap }: { gap: string }) {
  * Put `scrollProps` on the `ScrollView` and wrap it in `PullRefreshArea` with
  * the `indicator` and `contentStyle` this returns.
  */
-export function usePullRefresh(refreshing: boolean, onRefresh: () => void) {
+export function usePullRefresh(
+  refreshing: boolean,
+  onRefresh: () => void,
+  enabled = true,
+) {
   const themed = useThemeColors();
   const [pull] = useState(() => new Animated.Value(0));
   const [spin] = useState(() => new Animated.Value(0));
-  const scrollY = useRef(0);
-  const startY = useRef<number | null>(null);
-  const progress = useRef(0);
-  const launched = useRef(false);
+  // Only a list at its top can be pulled; one scrolled down just scrolls.
+  const [atTop, setAtTop] = useState(true);
 
   const settle = useCallback(
     (toValue: number, duration: number) => {
-      progress.current = toValue;
       // JS-driven: the finger moves `pull` directly, frame by frame.
       Animated.timing(pull, {
         toValue,
@@ -94,13 +89,9 @@ export function usePullRefresh(refreshing: boolean, onRefresh: () => void) {
 
   useEffect(() => {
     if (!refreshing) {
-      if (launched.current) {
-        launched.current = false;
-        settle(0, 240);
-      }
+      settle(0, 240);
       return;
     }
-    launched.current = true;
     settle(1, 120);
     if (prefersReducedMotion()) return;
     spin.setValue(0);
@@ -118,47 +109,50 @@ export function usePullRefresh(refreshing: boolean, onRefresh: () => void) {
 
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      scrollY.current = event.nativeEvent.contentOffset.y;
+      const top = event.nativeEvent.contentOffset.y <= 0;
+      setAtTop((was) => (was === top ? was : top));
     },
     [],
   );
-  const onTouchStart = useCallback((event: GestureResponderEvent) => {
-    const { pageY } = event.nativeEvent;
-    startY.current =
-      scrollY.current <= 0 && Number.isFinite(pageY) ? pageY : null;
-  }, []);
-  const onTouchMove = useCallback(
-    (event: GestureResponderEvent) => {
-      if (refreshing || startY.current === null) return;
-      const travelled = event.nativeEvent.pageY - startY.current;
-      if (!Number.isFinite(travelled)) return;
-      progress.current = Math.min(Math.max(travelled / TRAVEL, 0), 1);
-      pull.setValue(progress.current);
+
+  const onPanUpdate = useCallback(
+    (event: { translationY: number }) => {
+      pull.setValue(Math.min(Math.max(event.translationY / TRAVEL, 0), 1));
     },
-    [refreshing, pull],
+    [pull],
   );
-  const onTouchEnd = useCallback(() => {
-    const was = startY.current;
-    startY.current = null;
-    if (refreshing || was === null) return;
-    if (progress.current >= 1) {
-      // Past the threshold: refresh, the plug stays while it runs.
-      launched.current = true;
-      haptics.tap();
-      onRefresh();
-      settle(1, 100);
-    } else {
-      settle(0, 180);
-    }
-  }, [refreshing, onRefresh, settle]);
+  const onPanEnd = useCallback(
+    (event: { translationY: number }, success: boolean) => {
+      if (success && event.translationY >= TRAVEL) {
+        // Past the threshold: refresh; the plug stays while it runs.
+        haptics.tap();
+        onRefresh();
+        settle(1, 100);
+      } else {
+        settle(0, 180);
+      }
+    },
+    [onRefresh, settle],
+  );
+
+  // The gesture handler's pan, not touch events: on Android the scroll view
+  // takes over a vertical drag and cancels the touches the JS side sees.
+  const gesture = Gesture.Pan()
+    .withTestId("pull-refresh")
+    .runOnJS(true)
+    .enabled(enabled && atTop && !refreshing)
+    // Down only: an upward drag is the list scrolling.
+    .activeOffsetY(8)
+    .failOffsetY(-8)
+    .onUpdate(onPanUpdate)
+    .onEnd(onPanEnd);
 
   const scrollProps = {
     scrollEventThrottle: 16,
     onScroll,
-    onTouchStart,
-    onTouchMove,
-    onTouchEnd,
-    onTouchCancel: onTouchEnd,
+    // The plug is the overscroll: no system bounce or glow competing with it.
+    bounces: false,
+    overScrollMode: "never" as const,
   };
 
   const contentStyle = {
@@ -227,25 +221,29 @@ export function usePullRefresh(refreshing: boolean, onRefresh: () => void) {
     </Animated.View>
   );
 
-  return { scrollProps, indicator, contentStyle };
+  return { scrollProps, gesture, indicator, contentStyle };
 }
 
 /** The area a refreshable list fills: the list slides down for the plug. */
 export function PullRefreshArea({
+  gesture,
   indicator,
   contentStyle,
   children,
 }: {
+  gesture: ReturnType<typeof usePullRefresh>["gesture"];
   indicator: ReactNode;
   contentStyle: object;
   children: ReactNode;
 }) {
   return (
-    <View className="flex-1 overflow-hidden">
-      <Animated.View style={[{ flex: 1 }, contentStyle]}>
-        {children}
-      </Animated.View>
-      {indicator}
-    </View>
+    <GestureDetector gesture={gesture}>
+      <View className="flex-1 overflow-hidden">
+        <Animated.View style={[{ flex: 1 }, contentStyle]}>
+          {children}
+        </Animated.View>
+        {indicator}
+      </View>
+    </GestureDetector>
   );
 }

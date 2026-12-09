@@ -56,6 +56,7 @@ export function AlertsScreen() {
   const pulling = usePullRefresh(
     state.status === "ready" && state.refreshing,
     () => void refresh(),
+    state.status === "ready",
   );
   // The contract in the detail sheet, kept while the sheet slides away.
   const [opened, setOpened] = useState<ContractAlert | null>(null);
@@ -81,6 +82,7 @@ export function AlertsScreen() {
       }
     >
       <PullRefreshArea
+        gesture={pulling.gesture}
         indicator={state.status === "ready" ? pulling.indicator : null}
         contentStyle={state.status === "ready" ? pulling.contentStyle : {}}
       >

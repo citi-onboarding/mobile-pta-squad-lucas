@@ -38,8 +38,8 @@ const ThemeContext = createContext<ThemeValue>({
 
 // A switch closes the veil over the old theme, changes the theme behind it
 // and opens it again: a fade through the new background, never a cut.
-const VEIL_IN_MS = 140;
-const VEIL_OUT_MS = 260;
+const VEIL_IN_MS = 70;
+const VEIL_OUT_MS = 150;
 
 // The theme the manager chose, ahead of the one on screen while a switch
 // fades. Apart from the rest so that choosing re-renders only what shows the

@@ -142,6 +142,7 @@ function ChurnRiskBody({
   const pulling = usePullRefresh(
     state.status === "ready" && state.refreshing,
     refresh,
+    state.status === "ready",
   );
 
   useEffect(() => {
@@ -209,6 +210,7 @@ function ChurnRiskBody({
         </View>
       ) : null}
       <PullRefreshArea
+        gesture={pulling.gesture}
         indicator={pulling.indicator}
         contentStyle={pulling.contentStyle}
       >

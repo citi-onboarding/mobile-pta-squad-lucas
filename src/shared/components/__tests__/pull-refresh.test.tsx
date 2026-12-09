@@ -1,5 +1,9 @@
-import { act, fireEvent, renderWithProviders, screen } from "@test/render";
+import { act, renderWithProviders, screen } from "@test/render";
 import { ScrollView, Text } from "react-native";
+import {
+  fireGestureHandler,
+  getByGestureTestId,
+} from "react-native-gesture-handler/jest-utils";
 
 import { PullRefreshArea, usePullRefresh } from "../pull-refresh";
 
@@ -10,12 +14,16 @@ function List({
   refreshing: boolean;
   onRefresh?: () => void;
 }) {
-  const { scrollProps, indicator, contentStyle } = usePullRefresh(
+  const { scrollProps, gesture, indicator, contentStyle } = usePullRefresh(
     refreshing,
     onRefresh,
   );
   return (
-    <PullRefreshArea indicator={indicator} contentStyle={contentStyle}>
+    <PullRefreshArea
+      gesture={gesture}
+      indicator={indicator}
+      contentStyle={contentStyle}
+    >
       <ScrollView testID="list" {...scrollProps}>
         <Text>Linha</Text>
       </ScrollView>
@@ -29,11 +37,14 @@ const plug = () =>
 // What the plug reports: it is busy exactly while the list refreshes.
 const busy = () => plug().props["aria-busy"];
 
-// The plug's animations update a view: touches and the time that follows them
+// The plug's animations update a view: the drag and the time that follows it
 // run inside `act`, and the test ends with the animations finished.
-const touch = (type: string, pageY: number) =>
+const pull = (translations: number[]) =>
   act(async () => {
-    fireEvent(screen.getByTestId("list"), type, { nativeEvent: { pageY } });
+    fireGestureHandler(
+      getByGestureTestId("pull-refresh"),
+      translations.map((translationY) => ({ translationY })),
+    );
   });
 const settle = () =>
   act(async () => {
@@ -67,10 +78,7 @@ describe("Pull to refresh", () => {
       <List refreshing={false} onRefresh={onRefresh} />,
     );
 
-    await touch("touchStart", 100);
-    await touch("touchMove", 140);
-    await touch("touchMove", 200);
-    await touch("touchEnd", 200);
+    await pull([40, 100]);
     await settle();
 
     expect(onRefresh).toHaveBeenCalledTimes(1);
@@ -82,9 +90,7 @@ describe("Pull to refresh", () => {
       <List refreshing={false} onRefresh={onRefresh} />,
     );
 
-    await touch("touchStart", 100);
-    await touch("touchMove", 130);
-    await touch("touchEnd", 130);
+    await pull([30]);
     await settle();
 
     expect(onRefresh).not.toHaveBeenCalled();
@@ -94,9 +100,7 @@ describe("Pull to refresh", () => {
     const onRefresh = jest.fn();
     await renderWithProviders(<List refreshing onRefresh={onRefresh} />);
 
-    await touch("touchStart", 100);
-    await touch("touchMove", 220);
-    await touch("touchEnd", 220);
+    await pull([120]);
     await settle();
 
     expect(onRefresh).not.toHaveBeenCalled();
