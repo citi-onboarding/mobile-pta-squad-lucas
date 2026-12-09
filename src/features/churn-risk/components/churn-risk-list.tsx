@@ -208,7 +208,10 @@ function ChurnRiskBody({
           />
         </View>
       ) : null}
-      <PullRefreshArea indicator={pulling.indicator}>
+      <PullRefreshArea
+        indicator={pulling.indicator}
+        contentStyle={pulling.contentStyle}
+      >
         <ScrollView
           testID="churn-risk-list"
           className="flex-1"

@@ -82,6 +82,7 @@ export function AlertsScreen() {
     >
       <PullRefreshArea
         indicator={state.status === "ready" ? pulling.indicator : null}
+        contentStyle={state.status === "ready" ? pulling.contentStyle : {}}
       >
         <ScrollView
           contentContainerClassName="gap-gutter px-screen pb-section pt-screen"

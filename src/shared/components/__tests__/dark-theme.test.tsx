@@ -79,6 +79,10 @@ async function turnOnDarkMode() {
   await act(async () => {
     fireEvent.press(modeSwitch());
   });
+  // The switch fades behind a veil: the new theme shows once it has closed.
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(600);
+  });
 }
 
 /** Makes a storage call for the theme key fail, leaving the others alone. */

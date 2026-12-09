@@ -20,7 +20,7 @@ import { haptics } from "@/services/haptics";
 import { duration, easing, prefersReducedMotion, timed } from "@/shared/motion";
 import { colors } from "@/styles/tokens";
 
-import { useTheme, useThemeColors } from "./theme";
+import { useSelectedTheme, useTheme, useThemeColors } from "./theme";
 
 const native = Platform.OS !== "web";
 const bulb = colors.bulb;
@@ -141,13 +141,13 @@ export function ThemeBulb({ lit }: { lit: boolean }) {
         <Layer>
           <Defs>
             <RadialGradient id="bulb-warmth" cx="0.53" cy="0.61" r="0.81">
-              <Stop offset="0" stopColor={bulb.warmthCore} stopOpacity={0.75} />
+              <Stop offset="0" stopColor={bulb.warmthCore} stopOpacity={0.98} />
               <Stop
-                offset="0.5"
-                stopColor={bulb.warmthEdge}
-                stopOpacity={0.36}
+                offset="0.55"
+                stopColor={bulb.warmthCore}
+                stopOpacity={0.85}
               />
-              <Stop offset="0.77" stopColor={bulb.warmthEdge} stopOpacity={0} />
+              <Stop offset="1" stopColor={bulb.warmthEdge} stopOpacity={0.7} />
             </RadialGradient>
           </Defs>
           <Path d={GLASS} fill="url(#bulb-warmth)" />
@@ -206,8 +206,10 @@ export function ThemeBulb({ lit }: { lit: boolean }) {
 
 /** "Modo escuro": the web's bulb on a navy tile and a switch. */
 export function DarkModeRow() {
-  const { theme, toggle } = useTheme();
-  const dark = theme === "dark";
+  const { toggle } = useTheme();
+  const selected = useSelectedTheme();
+  // The switch follows the choice at once; the screen follows behind the veil.
+  const dark = selected === "dark";
   const themedColors = useThemeColors();
   const [knob] = useState(() => new Animated.Value(dark ? 1 : 0));
 

@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Animated,
   Easing,
@@ -6,7 +12,6 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Platform,
-  RefreshControl,
   View,
 } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
@@ -17,57 +22,52 @@ import { colors } from "@/styles/tokens";
 
 import { useThemeColors } from "./theme";
 
-const SIZE = 34;
-// How far the finger travels for the plug to arrive, in points.
-const TRAVEL = 70;
 const native = Platform.OS !== "web";
+// How far the finger travels for the plug to arrive and the list to refresh.
+const TRAVEL = 80;
+// How far the list goes down to make room for the plug.
+const ROOM = 64;
+const SIZE = 40;
 
-/** An amber plug, pointing up: two prongs, the body and the cord. */
-function Plug() {
+/**
+ * The plug as a spinner: a coiled cord bent into a ring, with the plug at its
+ * head. `gap` is the color of the surface under it, which cuts the windings.
+ */
+function CoiledPlug({ gap }: { gap: string }) {
+  const amber = colors.amber.DEFAULT;
   return (
-    <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24">
-      <Rect
-        x={8}
-        y={1.5}
-        width={2.2}
-        height={6}
-        rx={1.1}
-        fill={colors.amber.DEFAULT}
-      />
-      <Rect
-        x={13.8}
-        y={1.5}
-        width={2.2}
-        height={6}
-        rx={1.1}
-        fill={colors.amber.DEFAULT}
-      />
-      <Rect
-        x={5.5}
-        y={7}
-        width={13}
-        height={8.5}
-        rx={3.2}
-        fill={colors.amber.DEFAULT}
-      />
+    <Svg width={SIZE} height={SIZE} viewBox="0 0 44 44">
+      {/* The cord, from its tail round to the plug at the top. */}
       <Path
-        d="M12 15.5 V18.5 A3 3 0 0 1 9 21.5 H7.5"
-        stroke={colors.amber.DEFAULT}
-        strokeWidth={2.2}
+        d="M34.12 15 A14 14 0 1 1 22 8"
+        stroke={amber}
+        strokeWidth={3.6}
         strokeLinecap="round"
         fill="none"
       />
+      {/* The windings: thin cuts across the cord. */}
+      <Path
+        d="M34.12 15 A14 14 0 1 1 22 8"
+        stroke={gap}
+        strokeWidth={3.8}
+        strokeDasharray="1.1 3.1"
+        fill="none"
+      />
+      {/* The plug, pointing the way the ring turns. */}
+      <Rect x={20.5} y={4.8} width={7.5} height={6.4} rx={1.8} fill={amber} />
+      <Rect x={28} y={5.9} width={5.2} height={1.6} rx={0.8} fill={amber} />
+      <Rect x={28} y={8.5} width={5.2} height={1.6} rx={0.8} fill={amber} />
     </Svg>
   );
 }
 
 /**
- * Pull to refresh with a plug in place of the system spinner: the plug comes
- * down with the finger and spins while the list refreshes. The system's own
- * indicator stays, but out of sight, so the pull still triggers `onRefresh`.
+ * Pull to refresh with the plug as its only indicator: the plug comes down
+ * with the finger and the list follows it; past the threshold, letting go
+ * refreshes, and the plug spins while the list does. No system spinner.
  *
- * Use `scrollProps` on the `ScrollView` and render `indicator` next to it,
- * inside a container that fills the same area.
+ * Put `scrollProps` on the `ScrollView` and wrap it in `PullRefreshArea` with
+ * the `indicator` and `contentStyle` this returns.
  */
 export function usePullRefresh(refreshing: boolean, onRefresh: () => void) {
   const themed = useThemeColors();
@@ -75,33 +75,46 @@ export function usePullRefresh(refreshing: boolean, onRefresh: () => void) {
   const [spin] = useState(() => new Animated.Value(0));
   const scrollY = useRef(0);
   const startY = useRef<number | null>(null);
+  const progress = useRef(0);
+  const launched = useRef(false);
 
-  // The plug rests in view while refreshing, and goes away after.
+  const settle = useCallback(
+    (toValue: number, duration: number) => {
+      progress.current = toValue;
+      // JS-driven: the finger moves `pull` directly, frame by frame.
+      Animated.timing(pull, {
+        toValue,
+        duration,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: false,
+      }).start();
+    },
+    [pull],
+  );
+
   useEffect(() => {
     if (!refreshing) {
-      startY.current = null;
-      Animated.timing(pull, {
-        toValue: 0,
-        duration: 220,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: native,
-      }).start();
+      if (launched.current) {
+        launched.current = false;
+        settle(0, 240);
+      }
       return;
     }
-    pull.setValue(1);
+    launched.current = true;
+    settle(1, 120);
     if (prefersReducedMotion()) return;
     spin.setValue(0);
     const loop = Animated.loop(
       Animated.timing(spin, {
         toValue: 1,
-        duration: 900,
+        duration: 1000,
         easing: Easing.linear,
         useNativeDriver: native,
       }),
     );
     loop.start();
     return () => loop.stop();
-  }, [refreshing, pull, spin]);
+  }, [refreshing, pull, spin, settle]);
 
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -110,26 +123,34 @@ export function usePullRefresh(refreshing: boolean, onRefresh: () => void) {
     [],
   );
   const onTouchStart = useCallback((event: GestureResponderEvent) => {
-    startY.current = scrollY.current <= 0 ? event.nativeEvent.pageY : null;
+    const { pageY } = event.nativeEvent;
+    startY.current =
+      scrollY.current <= 0 && Number.isFinite(pageY) ? pageY : null;
   }, []);
   const onTouchMove = useCallback(
     (event: GestureResponderEvent) => {
       if (refreshing || startY.current === null) return;
       const travelled = event.nativeEvent.pageY - startY.current;
-      pull.setValue(Math.min(Math.max(travelled / TRAVEL, 0), 1));
+      if (!Number.isFinite(travelled)) return;
+      progress.current = Math.min(Math.max(travelled / TRAVEL, 0), 1);
+      pull.setValue(progress.current);
     },
     [refreshing, pull],
   );
   const onTouchEnd = useCallback(() => {
+    const was = startY.current;
     startY.current = null;
-    if (!refreshing) {
-      Animated.timing(pull, {
-        toValue: 0,
-        duration: 160,
-        useNativeDriver: native,
-      }).start();
+    if (refreshing || was === null) return;
+    if (progress.current >= 1) {
+      // Past the threshold: refresh, the plug stays while it runs.
+      launched.current = true;
+      haptics.tap();
+      onRefresh();
+      settle(1, 100);
+    } else {
+      settle(0, 180);
     }
-  }, [refreshing, pull]);
+  }, [refreshing, onRefresh, settle]);
 
   const scrollProps = {
     scrollEventThrottle: 16,
@@ -138,50 +159,52 @@ export function usePullRefresh(refreshing: boolean, onRefresh: () => void) {
     onTouchMove,
     onTouchEnd,
     onTouchCancel: onTouchEnd,
-    refreshControl: (
-      <RefreshControl
-        refreshing={refreshing}
-        onRefresh={() => {
-          haptics.tap();
-          onRefresh();
-        }}
-        // Out of sight: the plug is the indicator.
-        colors={["transparent"]}
-        progressBackgroundColor="transparent"
-        tintColor="transparent"
-        progressViewOffset={-120}
-      />
-    ),
+  };
+
+  const contentStyle = {
+    transform: [
+      {
+        translateY: pull.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0, ROOM],
+        }),
+      },
+    ],
   };
 
   const indicator = (
     <Animated.View
       testID="refresh-plug"
+      aria-busy={refreshing}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
         position: "absolute",
-        top: 8,
+        top: 10,
         alignSelf: "center",
-        width: SIZE + 14,
-        height: SIZE + 14,
-        borderRadius: (SIZE + 14) / 2,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: themed.surface,
-        opacity: pull,
+        opacity: pull.interpolate({
+          inputRange: [0, 0.25, 1],
+          outputRange: [0, 0.6, 1],
+        }),
         transform: [
           {
             translateY: pull.interpolate({
               inputRange: [0, 1],
-              outputRange: [-48, 6],
+              outputRange: [-ROOM / 2, 0],
             }),
           },
           {
             scale: pull.interpolate({
               inputRange: [0, 1],
-              outputRange: [0.6, 1],
+              outputRange: [0.5, 1],
+            }),
+          },
+          // The ring turns as the finger pulls, then spins on its own.
+          {
+            rotate: pull.interpolate({
+              inputRange: [0, 1],
+              outputRange: ["0deg", "270deg"],
             }),
           },
         ],
@@ -199,25 +222,29 @@ export function usePullRefresh(refreshing: boolean, onRefresh: () => void) {
           ],
         }}
       >
-        <Plug />
+        <CoiledPlug gap={themed.background} />
       </Animated.View>
     </Animated.View>
   );
 
-  return { scrollProps, indicator };
+  return { scrollProps, indicator, contentStyle };
 }
 
-/** The area a refreshable list fills, with the plug on top of it. */
+/** The area a refreshable list fills: the list slides down for the plug. */
 export function PullRefreshArea({
   indicator,
+  contentStyle,
   children,
 }: {
-  indicator: React.ReactNode;
-  children: React.ReactNode;
+  indicator: ReactNode;
+  contentStyle: object;
+  children: ReactNode;
 }) {
   return (
-    <View className="flex-1">
-      {children}
+    <View className="flex-1 overflow-hidden">
+      <Animated.View style={[{ flex: 1 }, contentStyle]}>
+        {children}
+      </Animated.View>
       {indicator}
     </View>
   );

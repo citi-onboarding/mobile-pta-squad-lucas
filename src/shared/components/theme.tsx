@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { Animated, Easing, Platform, View } from "react-native";
@@ -22,9 +23,10 @@ import {
 } from "@/styles/tokens";
 
 type ThemeValue = {
+  /** The theme on screen. */
   theme: Theme;
   toggle: () => void;
-  /** 1 right after a switch, fading to 0: the veil over the new theme. */
+  /** The veil that hides the switch: 0 clear, 1 covering the screen. */
   veil: Animated.Value;
 };
 
@@ -34,9 +36,15 @@ const ThemeContext = createContext<ThemeValue>({
   veil: new Animated.Value(0),
 });
 
-// The veil starts this opaque and fades out, so the switch reads as a fade.
-const VEIL_START = 0.75;
-const VEIL_MS = 280;
+// A switch closes the veil over the old theme, changes the theme behind it
+// and opens it again: a fade through the new background, never a cut.
+const VEIL_IN_MS = 140;
+const VEIL_OUT_MS = 260;
+
+// The theme the manager chose, ahead of the one on screen while a switch
+// fades. Apart from the rest so that choosing re-renders only what shows the
+// choice (the switch and the veil), not every screen, while the veil closes.
+const ChoiceContext = createContext<Theme>("light");
 
 // The variables of each theme, built once.
 const scopes: Record<Theme, ReturnType<typeof vars>> = {
@@ -50,12 +58,18 @@ const scopes: Record<Theme, ReturnType<typeof vars>> = {
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
+  const [selected, setSelected] = useState<Theme>("light");
+  const choice = useRef<Theme>("light");
   const [veil] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     let live = true;
     void themePreference.read().then((saved) => {
-      if (live && saved) setTheme(saved);
+      if (live && saved) {
+        choice.current = saved;
+        setTheme(saved);
+        setSelected(saved);
+      }
     });
     return () => {
       live = false;
@@ -63,27 +77,51 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggle = useCallback(() => {
-    setTheme((current) => {
-      const next = current === "dark" ? "light" : "dark";
-      void themePreference.write(next);
-      return next;
-    });
-    // The new theme is in place at once; a veil of its background color
-    // fades away over it. With less motion the switch is immediate.
-    if (prefersReducedMotion()) return;
-    veil.setValue(VEIL_START);
+    const next: Theme = choice.current === "dark" ? "light" : "dark";
+    choice.current = next;
+    setSelected(next);
+    void themePreference.write(next);
+    // Less motion: the switch is immediate.
+    if (prefersReducedMotion()) {
+      setTheme(next);
+      return;
+    }
+    const driver = Platform.OS !== "web";
     Animated.timing(veil, {
-      toValue: 0,
-      duration: VEIL_MS,
-      easing: Easing.out(Easing.ease),
-      useNativeDriver: Platform.OS !== "web",
-    }).start();
+      toValue: 1,
+      duration: VEIL_IN_MS,
+      easing: Easing.in(Easing.ease),
+      useNativeDriver: driver,
+    }).start(() => {
+      setTheme(next);
+      // The new theme renders under the closed veil; it opens only after that
+      // work, so the fade out never stalls half way.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          Animated.timing(veil, {
+            toValue: 0,
+            duration: VEIL_OUT_MS,
+            easing: Easing.out(Easing.ease),
+            useNativeDriver: driver,
+          }).start(),
+        ),
+      );
+    });
   }, [veil]);
 
   const value = useMemo(() => ({ theme, toggle, veil }), [theme, toggle, veil]);
   return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>
+      <ChoiceContext.Provider value={selected}>
+        {children}
+      </ChoiceContext.Provider>
+    </ThemeContext.Provider>
   );
+}
+
+/** The theme the manager chose: ahead of `useTheme().theme` while it fades. */
+export function useSelectedTheme() {
+  return useContext(ChoiceContext);
 }
 
 /** The chosen theme and the switch between light and dark. */
@@ -120,6 +158,7 @@ export function ThemeScope({
   children: ReactNode;
 }) {
   const { theme: chosen, veil } = useContext(ThemeContext);
+  const selected = useContext(ChoiceContext);
   return (
     <View className={className} style={scopes[theme ?? chosen]}>
       {children}
@@ -133,7 +172,7 @@ export function ThemeScope({
             bottom: 0,
             left: 0,
             opacity: veil,
-            backgroundColor: themeColors[chosen].background,
+            backgroundColor: themeColors[selected].background,
           }}
         />
       ) : null}
