@@ -27,3 +27,9 @@ export function enterTab(index: number) {
   }
   return previousTab;
 }
+
+/** Signing out: the next session starts on Início. */
+export function resetTabs() {
+  currentTab = 0;
+  previousTab = 0;
+}

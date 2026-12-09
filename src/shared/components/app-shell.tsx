@@ -17,7 +17,12 @@ import {
   prefersReducedMotion,
 } from "@/shared/motion";
 
-import { FrameContext, type FrameProps, type Publish } from "./frame/context";
+import {
+  ANYONE,
+  FrameContext,
+  type FrameProps,
+  type Publish,
+} from "./frame/context";
 import { FrameHeader } from "./frame/frame-header";
 import { FrameTabBar } from "./frame/frame-tab-bar";
 import { useChangeProgress } from "./frame/progress";
@@ -98,7 +103,7 @@ function FrameBody({ children }: { children: ReactNode }) {
   const publish = useCallback<Publish>((owner, props) => {
     setFrame((current) => {
       if (props) return { owner, props };
-      return current?.owner === owner ? null : current;
+      return owner === ANYONE || current?.owner === owner ? null : current;
     });
   }, []);
 
@@ -198,6 +203,12 @@ export function AppShell({ title, active, action, children }: AppShellProps) {
   });
   // Leaving (sign-out unmounts the home) takes the frame away with it.
   useEffect(() => () => publish?.(owner, null), [publish, owner]);
+  // So does losing the focus: a tab that re-renders while the session ends
+  // must not leave its header over the sign-in. On a tab change the new tab
+  // publishes in the same commit, so the header never blinks.
+  useFocusEffect(
+    useCallback(() => () => publish?.(owner, null), [publish, owner]),
+  );
 
   // A tab out of sight stays mounted:
   // on web the navigator hides it from screen readers, and `inert` also

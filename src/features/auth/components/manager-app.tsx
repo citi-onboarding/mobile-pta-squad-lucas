@@ -16,7 +16,7 @@ export type ManagerAppProps = {
 };
 
 export function ManagerApp({ renderSummary }: ManagerAppProps) {
-  const { state, signingIn, signIn, signOut, retry, expireSession } =
+  const { state, signingIn, signIn, retry, expireSession } =
     useManagerSession();
 
   if (state.status === "checking") {
@@ -38,7 +38,6 @@ export function ManagerApp({ renderSummary }: ManagerAppProps) {
         verifying={state.verifying ?? false}
         signingOut={state.signingOut ?? false}
         onRetry={retry}
-        onSignOut={signOut}
         {...content}
       />
     );

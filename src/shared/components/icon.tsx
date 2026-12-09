@@ -7,6 +7,11 @@ const paths = {
     "M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   ],
   risk: ["M22 17l-8.5-8.5-5 5L2 7", "M16 17h6v-6"],
+  signOut: [
+    "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4",
+    "M16 17l5-5-5-5",
+    "M21 12H9",
+  ],
 } as const;
 
 export type IconName = keyof typeof paths;

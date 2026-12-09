@@ -22,12 +22,12 @@
 
 ## 4. Cycle 2 — profile card and sign-out (spec: app-frame Profile card; auth Sign-out in progress, Sign-out; removal of Home greeting)
 
-- [ ] 4.1 Red: developer writes tests for opening and closing the card (back, tap outside, Esc on web), initials and accessible name with expanded state, "Gerente", "Saindo…" while the server has not answered, content kept while signing out, retry disabled, nothing of the previous session after signing in again; tests for `requestSignOut` waiting for its listeners and for `onSignedOut` in `src/services/session/__tests__/`; rewrite the S1-05 home tests that expect "Sair" on the home; add signature-only placeholders
-- [ ] 4.2 Run the narrowest commands and confirm every new test fails on its assertion
-- [ ] 4.3 Obtain explicit confirmation before Green
-- [ ] 4.4 Green: profile card, `requestSignOut` returning a promise, `announceSignedOut`/`onSignedOut` and the caches and per-tab state clearing on it; rerun the tests
-- [ ] 4.5 Obtain explicit confirmation before Refactor
-- [ ] 4.6 Refactor or record why none is needed; rerun the tests
+- [x] 4.1 Red: developer writes tests for opening and closing the card (back, tap outside, Esc on web), initials and accessible name with expanded state, "Gerente", "Saindo…" while the server has not answered, content kept while signing out, retry disabled, nothing of the previous session after signing in again; tests for `requestSignOut` waiting for its listeners and for `onSignedOut` in `src/services/session/__tests__/`; rewrite the S1-05 home tests that expect "Sair" on the home; add signature-only placeholders
+- [x] 4.2 Run the narrowest commands and confirm every new test fails on its assertion
+- [x] 4.3 Obtain explicit confirmation before Green (João, 2026-12-09)
+- [x] 4.4 Green: profile card, `requestSignOut` returning a promise, `announceSignedOut`/`onSignedOut` and the caches and per-tab state clearing on it; rerun the tests (evidence: profile card in `frame/profile-menu.tsx`, `requestSignOut` awaits its listeners, `announceSignedOut` clears the Risco list; suite 168/168, typecheck, lint, format clean) Review fix (main session): a tab re-rendering while the session ended republished its header over the sign-in form; `AppShell` now withdraws its header when it loses focus, with the test "leaves no header or tab bar over the sign-in form after signing out from Risco" written first (failed, then passed).
+- [x] 4.5 Obtain explicit confirmation before Refactor (João, 2026-12-09)
+- [x] 4.6 Refactor or record why none is needed; rerun the tests Done (João, 2026-12-09): the three session signals share `createSignal` in `src/services/session/signal.ts`; the same 169 tests stay green
 
 ## 5. Cycle 3 — reduced motion, wide screens and off-screen tabs (spec: app-frame Reduced motion in the frame, Wide screens, Off-screen tabs are not reachable)
 
@@ -41,7 +41,7 @@
 ## 6. Consolidation
 
 - [ ] 6.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build` and `pnpm run doctor`
-- [ ] 6.2 Check by hand on Android (Samsung A34) and on web at 390 px and 1280 px: tabs, back, header, profile card, "Saindo…", the scroll position kept when returning to Risco and the header inside the safe areas (both not assertable under Jest); axe WCAG 2.1 AA on web
+- [ ] 6.2 Check by hand on Android (Samsung A34) and on web at 390 px and 1280 px: tabs, back, header, profile card, "Saindo…", the scroll position kept when returning to Risco and the header inside the safe areas and Esc closing the profile card on web (not assertable under Jest); axe WCAG 2.1 AA on web
 - [ ] 6.3 Write `docs/changes/redesign-app-frame.md` from `docs/templates/change.md`, declaring the new native build
 - [ ] 6.4 Write `docs/adr/0002-signed-in-frame.md` from `docs/templates/adr.md`
 - [ ] 6.5 Obtain explicit confirmation immediately before archiving

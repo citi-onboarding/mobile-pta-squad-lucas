@@ -8,3 +8,9 @@ export type {
   StoredSession,
 } from "./types";
 export { onSessionRejected, reportSessionRejected } from "./session-rejected";
+export {
+  announceSignedOut,
+  onSignOutRequested,
+  onSignedOut,
+  requestSignOut,
+} from "./sign-out";

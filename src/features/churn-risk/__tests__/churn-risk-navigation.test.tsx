@@ -52,7 +52,7 @@ describe("Churn-risk tab", () => {
     expect(churnRiskCalls()).toHaveLength(1);
   });
 
-  it("no longer offers a 'Clientes em risco' button on Início", async () => {
+  it("no longer offers a 'Clientes em risco' button or 'Sair' on Início", async () => {
     await seedSession();
     serve({ "/api/v1/auth/me": me, "/api/v1/churn-risk": list });
 
@@ -64,6 +64,7 @@ describe("Churn-risk tab", () => {
     expect(
       screen.queryByRole("button", { name: "Clientes em risco" }),
     ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sair" })).toBeNull();
   });
 
   it("requests the list again on returning to the tab, keeping the rows on screen", async () => {

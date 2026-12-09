@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { HttpError } from "@/services/http";
 import {
+  announceSignedOut,
   onSessionRejected,
+  onSignOutRequested,
   sessionStore,
   type SessionUser,
   type StoredSession,
@@ -207,7 +209,12 @@ export function useManagerSession() {
     await endLocalSession();
     signOutPending.current = false;
     setState({ status: "signedOut", notice: null });
+    // After the sign-in form is on its way: screens forget the session now.
+    announceSignedOut();
   }, []);
+
+  // The profile card asks, from the frame, and waits for this to finish.
+  useEffect(() => onSignOutRequested(signOut), [signOut]);
 
   return { state, signingIn, signIn, signOut, retry, expireSession };
 }

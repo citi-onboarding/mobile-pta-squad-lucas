@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, screen, userEvent, waitFor } from "@test/render";
-import { openApp } from "@test/signed-in-app";
+import { openApp, signOutFromProfileCard } from "@test/signed-in-app";
 
 import { sessionStore, type SessionUserRole } from "@/services/session";
 
@@ -53,7 +53,8 @@ describe("Cached data ends with the session", () => {
       .mockResolvedValueOnce(jsonResponse(user()))
       .mockResolvedValueOnce(jsonResponse(null, { status: 204 }));
     await renderApp();
-    await userEvent.press(await screen.findByRole("button", { name: "Sair" }));
+    await screen.findByRole("button", { name: /^Perfil de / });
+    await signOutFromProfileCard();
 
     await waitFor(() =>
       expect(screen.queryByLabelText("Senha")).toBeOnTheScreen(),
@@ -67,7 +68,8 @@ describe("Cached data ends with the session", () => {
       .mockResolvedValueOnce(jsonResponse(user()))
       .mockRejectedValueOnce(new TypeError("Network request failed"));
     await renderApp();
-    await userEvent.press(await screen.findByRole("button", { name: "Sair" }));
+    await screen.findByRole("button", { name: /^Perfil de / });
+    await signOutFromProfileCard();
 
     await waitFor(() =>
       expect(screen.queryByLabelText("Senha")).toBeOnTheScreen(),

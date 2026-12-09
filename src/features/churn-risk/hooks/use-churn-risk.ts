@@ -2,7 +2,11 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { HttpError } from "@/services/http";
-import { reportSessionRejected, sessionStore } from "@/services/session";
+import {
+  onSignedOut,
+  reportSessionRejected,
+  sessionStore,
+} from "@/services/session";
 
 import { messages } from "../messages";
 import { getChurnRisk } from "../services/get-churn-risk";
@@ -92,6 +96,10 @@ export function useChurnRisk() {
   useEffect(() => {
     void fetchList();
   }, [fetchList]);
+
+  // The tab stays mounted: when the session ends, the list of that session
+  // goes with it, so the next one never sees it before its own answer.
+  useEffect(() => onSignedOut(() => setState({ status: "loading" })), []);
 
   // The tab stays mounted: coming back to it keeps the list on screen and
   // refreshes it quietly; a failure or a missing session loads again. The

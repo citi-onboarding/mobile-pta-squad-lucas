@@ -1,5 +1,5 @@
 import { type FakeResponse, jsonResponse } from "@test/mocks/http";
-import { act, screen, waitFor } from "@test/render";
+import { act, screen, userEvent, waitFor } from "@test/render";
 import { renderRouterWithProviders } from "@test/render-router";
 
 import { sessionStore } from "@/services/session";
@@ -125,4 +125,20 @@ export function tabNames() {
   return screen
     .getAllByRole("tab")
     .map((tab) => tab.props["aria-label"] ?? tab.props.accessibilityLabel);
+}
+
+/** The avatar button that opens the profile card. */
+export function profileButton() {
+  return screen.getByRole("button", { name: /^Perfil de / });
+}
+
+/** Opens the profile card from the header. */
+export async function openProfileCard() {
+  await userEvent.press(profileButton());
+}
+
+/** Signs out the way the manager does: avatar, then "Sair" on the card. */
+export async function signOutFromProfileCard() {
+  await openProfileCard();
+  await userEvent.press(screen.getByRole("button", { name: "Sair" }));
 }

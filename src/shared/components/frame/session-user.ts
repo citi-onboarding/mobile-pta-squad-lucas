@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 
 import { sessionStore, type SessionUser } from "@/services/session";
 
-/** The signed-in user's name and first name, read from the stored session. */
+const roleLabel: Record<SessionUser["role"], string> = {
+  MANAGER: "Gerente",
+  SELLER: "Vendedor",
+  FINANCE: "Financeiro",
+  ADMIN: "Administrador",
+};
+
+/** The signed-in user's name, first name, initials and role label. */
 export function useSessionUser() {
   const [user, setUser] = useState<SessionUser | null>(null);
   useEffect(() => {
@@ -18,5 +25,15 @@ export function useSessionUser() {
     };
   }, []);
   const name = user?.name.trim() ?? "";
-  return { name, firstName: name.split(/\s+/)[0] ?? "" };
+  const words = name.split(/\s+/).filter(Boolean);
+  const initials = words
+    .filter((_, i) => i === 0 || i === words.length - 1)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+  return {
+    name,
+    firstName: words[0] ?? "",
+    initials,
+    role: user ? roleLabel[user.role] : "",
+  };
 }

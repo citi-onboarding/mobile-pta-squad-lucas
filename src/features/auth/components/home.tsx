@@ -18,7 +18,6 @@ type HomeProps = HomeContent & {
   verifying: boolean;
   signingOut: boolean;
   onRetry: () => void;
-  onSignOut: () => void;
 };
 
 export function Home({
@@ -26,7 +25,6 @@ export function Home({
   verifying,
   signingOut,
   onRetry,
-  onSignOut,
   summary,
   refreshing = false,
   onRefresh,
@@ -67,13 +65,6 @@ export function Home({
         </View>
 
         {summary}
-
-        <Button
-          label={signingOut ? messages.signingOut : messages.signOut}
-          variant="secondary"
-          disabled={signingOut}
-          onPress={onSignOut}
-        />
       </ScrollView>
     </AppShell>
   );

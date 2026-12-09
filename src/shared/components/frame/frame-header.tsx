@@ -4,12 +4,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BrandSymbol } from "../brand";
 
 import type { FrameProps } from "./context";
+import { ProfileMenu } from "./profile-menu";
 import { useChangeProgress, useTextSwap } from "./progress";
 import { useSessionUser } from "./session-user";
 
 /**
  * The navy header: the brand, the greeting and the screen title on the left;
- * the screen's own action on the right.
+ * the screen's own action and the profile on the right.
  */
 export function FrameHeader({ title, active, action }: FrameProps) {
   const insets = useSafeAreaInsets();
@@ -41,6 +42,7 @@ export function FrameHeader({ title, active, action }: FrameProps) {
         </Animated.View>
       </View>
       <Animated.View style={{ opacity: actionIn }}>{action}</Animated.View>
+      <ProfileMenu {...user} />
     </View>
   );
 }

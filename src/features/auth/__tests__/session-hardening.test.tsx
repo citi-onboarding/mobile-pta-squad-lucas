@@ -1,6 +1,6 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, screen, userEvent, waitFor } from "@test/render";
-import { openApp } from "@test/signed-in-app";
+import { openApp, signOutFromProfileCard } from "@test/signed-in-app";
 
 import { sessionStore } from "@/services/session";
 
@@ -96,7 +96,8 @@ describe("Sign-out in progress", () => {
     await openHome();
     fetchMock.mockReturnValueOnce(new Promise(() => undefined));
 
-    await press("Sair");
+    // Sign-out lives on the profile card (app-frame "Profile card").
+    await signOutFromProfileCard();
 
     expect(button("Saindo…")).toBeOnTheScreen();
     expect(button("Saindo…")).toBeDisabled();
@@ -108,7 +109,8 @@ describe("Sign-out in progress", () => {
     fetchMock.mockReturnValueOnce(logout.promise);
     fetchMock.mockResolvedValue(jsonResponse(user));
 
-    await press("Sair");
+    // Sign-out lives on the profile card (app-frame "Profile card").
+    await signOutFromProfileCard();
     const retry = button("Tentar novamente");
     await userEvent.press(retry!);
 
@@ -141,7 +143,8 @@ describe("Secure storage failures", () => {
     fetchMock.mockResolvedValueOnce(noContent());
     secureStore.deleteItemAsync.mockRejectedValueOnce(failure());
 
-    await press("Sair");
+    // Sign-out lives on the profile card (app-frame "Profile card").
+    await signOutFromProfileCard();
 
     await see("Comercial");
     await expect(asyncStorage.getItem(CACHE_KEY)).resolves.toBeNull();
