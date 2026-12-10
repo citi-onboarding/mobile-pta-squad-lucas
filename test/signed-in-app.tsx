@@ -13,6 +13,7 @@ import { sessionStore } from "@/services/session";
 export const CREDENTIAL = "S".repeat(43);
 export const CHURN_RISK_URL = "http://api.test/api/v1/churn-risk";
 export const CONTRACTS_URL = "http://api.test/api/v1/contracts";
+export const SUMMARY_URL = "http://api.test/api/v1/dashboard/summary";
 
 export const manager = {
   id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
@@ -129,8 +130,9 @@ export function serve(
 
 /**
  * A test that queues answers on the fetch mock (`mockResolvedValueOnce`) has
- * no use for the contracts request of the Avisos tab, and it must not take one
- * of the queued answers: that request gets an empty list on the side.
+ * no use for the contracts request of the Avisos tab or the summary request of
+ * Início, and they must not take one of the queued answers: they get answered
+ * on the side, an empty list and `SUMMARY`.
  */
 function answerContractsOnTheSide() {
   const current = globalThis.fetch as unknown as jest.Mock & {
@@ -141,10 +143,12 @@ function answerContractsOnTheSide() {
     (input: string, init?: unknown) =>
       input === CONTRACTS_URL && !served.has(current)
         ? Promise.resolve(contracts())
-        : (current as unknown as (i: string, n?: unknown) => unknown)(
-            input,
-            init,
-          ),
+        : input === SUMMARY_URL && !served.has(current)
+          ? Promise.resolve(jsonResponse(SUMMARY))
+          : (current as unknown as (i: string, n?: unknown) => unknown)(
+              input,
+              init,
+            ),
     { __sideAnswer: true },
   );
   globalThis.fetch = wrapper as unknown as typeof fetch;
