@@ -8,52 +8,16 @@ import {
   View,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Svg, { Path, Rect } from "react-native-svg";
 
 import { haptics } from "@/services/haptics";
 import { prefersReducedMotion } from "@/shared/motion";
-import { colors } from "@/styles/tokens";
-
-import { useThemeColors } from "./theme";
+import { PlugRing } from "./plug-spinner";
 
 const native = Platform.OS !== "web";
 // How far the finger travels for the plug to arrive and the list to refresh.
 const TRAVEL = 80;
 // How far the list goes down to make room for the plug.
 const ROOM = 64;
-const SIZE = 44;
-
-/**
- * The plug as a spinner: a coiled cord bent into a ring, with the plug at its
- * head. `gap` is the color of the surface under it, which cuts the windings.
- */
-function CoiledPlug({ gap }: { gap: string }) {
-  const amber = colors.amber.DEFAULT;
-  return (
-    <Svg width={SIZE} height={SIZE} viewBox="0 0 44 44">
-      {/* The cord, from its tail round to the plug at the top. */}
-      <Path
-        d="M34.12 15 A14 14 0 1 1 22 8"
-        stroke={amber}
-        strokeWidth={4.2}
-        strokeLinecap="round"
-        fill="none"
-      />
-      {/* The windings: thin cuts across the cord. */}
-      <Path
-        d="M34.12 15 A14 14 0 1 1 22 8"
-        stroke={gap}
-        strokeWidth={4.4}
-        strokeDasharray="0.7 1.5"
-        fill="none"
-      />
-      {/* The plug, pointing the way the ring turns. */}
-      <Rect x={20.5} y={4.8} width={7.5} height={6.4} rx={1.8} fill={amber} />
-      <Rect x={28} y={5.9} width={5.2} height={1.6} rx={0.8} fill={amber} />
-      <Rect x={28} y={8.5} width={5.2} height={1.6} rx={0.8} fill={amber} />
-    </Svg>
-  );
-}
 
 /**
  * Pull to refresh with the plug as its only indicator: the plug comes down
@@ -68,7 +32,6 @@ export function usePullRefresh(
   onRefresh: () => void,
   enabled = true,
 ) {
-  const themed = useThemeColors();
   const [pull] = useState(() => new Animated.Value(0));
   const [spin] = useState(() => new Animated.Value(0));
   // Only a list at its top can be pulled; one scrolled down just scrolls.
@@ -216,7 +179,7 @@ export function usePullRefresh(
           ],
         }}
       >
-        <CoiledPlug gap={themed.background} />
+        <PlugRing />
       </Animated.View>
     </Animated.View>
   );

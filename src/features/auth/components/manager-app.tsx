@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
+
+import { PlugSpinner } from "@/shared/components";
 
 import { useManagerSession } from "../hooks/use-manager-session";
 import { messages } from "../messages";
@@ -22,11 +24,7 @@ export function ManagerApp({ renderSummary }: ManagerAppProps) {
   if (state.status === "checking") {
     return (
       <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator
-          accessible
-          accessibilityLabel={messages.checking}
-          accessibilityRole="progressbar"
-        />
+        <PlugSpinner size={44} accessibilityLabel={messages.checking} />
       </View>
     );
   }

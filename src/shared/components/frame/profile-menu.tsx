@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useContext, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Animated,
   Modal,
   Pressable,
@@ -22,6 +21,7 @@ import {
 } from "@/shared/motion";
 
 import { Icon } from "../icon";
+import { PlugSpinner } from "../plug-spinner";
 import { ThemeScope, useElevation, useThemeColors } from "../theme";
 import { DarkModeRow } from "../theme-toggle";
 import { ANYONE, FrameContext } from "./context";
@@ -195,10 +195,7 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
                   >
                     <View className="h-8 w-8 items-center justify-center">
                       {leaving ? (
-                        <ActivityIndicator
-                          size="small"
-                          color={themed.ink.muted}
-                        />
+                        <PlugSpinner size={22} color={themed.ink.muted} />
                       ) : (
                         <Icon
                           name="signOut"

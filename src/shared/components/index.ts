@@ -17,5 +17,6 @@ export {
 export { SegmentedControl } from "./segmented-control";
 export type { Segment } from "./segmented-control";
 export { PressableScale } from "./pressable-scale";
+export { PlugRing, PlugSpinner } from "./plug-spinner";
 export { PullRefreshArea, usePullRefresh } from "./pull-refresh";
 export { Skeleton } from "./skeleton";
