@@ -1,15 +1,14 @@
 import { mockFetch } from "@test/mocks/http";
-import { act, renderWithProviders, screen } from "@test/render";
+import { act, screen } from "@test/render";
+import { openApp } from "@test/signed-in-app";
 
 import { reportSessionRejected } from "@/services/session";
-
-import { ManagerApp } from "../index";
 
 mockFetch();
 
 describe("Session rejected by a data query", () => {
   it("ignores a rejection while the sign-in form is shown", async () => {
-    await renderWithProviders(<ManagerApp />);
+    await openApp();
     expect(await screen.findByLabelText("E-mail")).toBeOnTheScreen();
 
     await act(async () => {

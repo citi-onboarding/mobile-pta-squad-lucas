@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, Platform, Pressable } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { haptics } from "@/services/haptics";
 import { colors } from "@/styles/tokens";
 
 export type RefreshButtonProps = {
@@ -9,9 +10,11 @@ export type RefreshButtonProps = {
   /** A request is running: the arrow spins and presses are ignored. */
   busy?: boolean;
   accessibilityLabel: string;
+  /** "onNavy" draws a soft light arrow, for the navy header. */
+  tone?: "onLight" | "onNavy";
 };
 
-const ICON_SIZE = 24;
+const ICON_SIZE = 20;
 
 /**
  * Header action that refreshes the screen's data. The arrow keeps spinning
@@ -21,6 +24,7 @@ export function RefreshButton({
   onPress,
   busy = false,
   accessibilityLabel,
+  tone = "onLight",
 }: RefreshButtonProps) {
   // Created once; state rather than a ref, because render reads it.
   const [turn] = useState(() => new Animated.Value(0));
@@ -56,9 +60,18 @@ export function RefreshButton({
       aria-busy={busy}
       aria-disabled={busy}
       disabled={busy}
-      onPress={onPress}
+      onPress={() => {
+        haptics.tap();
+        onPress();
+      }}
       hitSlop={10}
-      className="items-center justify-center p-1"
+      // On the navy header the arrow stands alone: the raised circle shows
+      // only under the finger.
+      className={
+        tone === "onNavy"
+          ? "h-10 w-10 items-center justify-center rounded-full active:bg-navy-raised"
+          : "items-center justify-center p-1"
+      }
     >
       <Animated.View style={{ transform: [{ rotate }] }}>
         <Svg
@@ -66,7 +79,7 @@ export function RefreshButton({
           height={ICON_SIZE}
           viewBox="0 0 24 24"
           fill="none"
-          stroke={colors.brand.DEFAULT}
+          stroke={tone === "onNavy" ? colors.navy.muted : colors.brand.DEFAULT}
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"

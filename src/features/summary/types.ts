@@ -29,12 +29,9 @@ export type DashboardSummary = {
 };
 
 export type SummarySectionProps = {
-  credential: string;
-  onUnauthorized: () => void;
   renderHome?: (props: {
     summary: ReactNode;
     refreshing: boolean;
     onRefresh: () => void;
-    onHome: () => void;
   }) => ReactNode;
 };
