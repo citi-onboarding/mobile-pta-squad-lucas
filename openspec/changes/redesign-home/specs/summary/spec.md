@@ -161,7 +161,7 @@ When a week other than the current one is shown, the screen MUST say that the ov
 #### Scenario: Past week shows the current-indicators line
 
 - **WHEN** the manager goes to the previous week
-- **THEN** the status line below the revenue card MUST read `Indicadores atuais`
+- **THEN** the status line below the revenue card MUST include `Indicadores atuais`
 - **AND** a `Semana atual` button MUST be available.
 
 #### Scenario: Semana atual link returns to the current week
