@@ -1,0 +1,34 @@
+The Red, Green and Refactor phases of this change run on their own, under João's delegation of 2026-12-11 (accept the recommended options and advance every TDD transition; no push, no pull request, no archiving).
+
+## 1. SDD
+
+- [x] 1.1 Read the `auth` capability, the preview of the unlock and the handoff; record scope, non-goals and the native build in `proposal.md`
+- [x] 1.2 Write the `auth` delta (two modified and five added requirements) with testable scenarios
+- [x] 1.3 Record the lock state, the check behind the lock, "Sair" that locks, the preference, the dependency and the test strategy in `design.md`
+- [x] 1.4 Run `pnpm exec openspec validate biometric-unlock --strict`
+- [x] 1.5 Obtain approval of the planning artifacts (João, 2026-12-11, by delegation)
+
+## 2. Red
+
+- [ ] 2.1 Developer writes the tests through the real routes for every scenario of the delta: the switch (offer, web, on, cancel, failure, off, the choice kept, the icon in both themes), the lock screen (content, accepted, cancelled, failed, the phone's PIN, refused, a fingerprint after a refusal, role changed, server unreachable, no ready reader, unlock off), the lock after the background, "Sair" and "Entrar com outra conta", the connection from the lock screen and the Face ID text
+- [ ] 2.2 Run the narrowest commands against the code without the unlock and confirm every new test fails on its assertion
+- [ ] 2.3 Obtain confirmation before Green (João, by delegation)
+
+## 3. Green
+
+- [ ] 3.1 Bring in the reader service, the device preference, the lock state with the relock and "Sair" that locks, the lock card, the switch row and the shared switch track, with `expo-local-authentication` and the Face ID text
+- [ ] 3.2 Remove the preview's debug logs from the session hook
+- [ ] 3.3 Rerun the tests of this change and the full suite
+- [ ] 3.4 Obtain confirmation before Refactor (João, by delegation)
+
+## 4. Refactor
+
+- [ ] 4.1 Simplify the session hook and the lock card without changing behavior, or record why none is needed; the same tests stay green
+
+## 5. Consolidation
+
+- [ ] 5.1 Run `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test:tooling`, `pnpm skills:check`, `pnpm spec:validate`, `pnpm exec jest --maxWorkers=2 --coverage`, `pnpm run doctor` and `pnpm build`
+- [ ] 5.2 Check by hand on the Samsung A34: the reader sheet, the PIN alternative, the lock after 30 seconds, "Sair" that locks, "Entrar com outra conta", the first frames of the scene on the lock screen, the white icon in the dark theme, and the iOS Face ID prompt (João)
+- [ ] 5.3 Write `docs/changes/biometric-unlock.md` from `docs/templates/change.md` and index it
+- [ ] 5.4 Write ADR-0006 for the fingerprint unlock and index it
+- [ ] 5.5 Obtain explicit confirmation immediately before archiving
