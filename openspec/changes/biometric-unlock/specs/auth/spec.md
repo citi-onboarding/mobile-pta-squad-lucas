@@ -256,6 +256,11 @@ While the session is not confirmed (the check is pending, the lock screen is up 
 - **WHEN** the manager is on Risco with the unlock on and the app returns after 60 seconds in the background
 - **THEN** the lock screen is shown and the reader opens by itself, and the list, the header and the tab bar are not shown
 
+#### Scenario: The tab's content goes before the way to Início ends
+
+- **WHEN** the manager is on Risco with the unlock on, the app returns after 60 seconds in the background and the way to Início has not finished yet
+- **THEN** the list is already not shown, neither drawn nor reachable by a screen reader
+
 #### Scenario: The fingerprint after a lock from another tab
 
 - **WHEN** the lock screen was shown from Risco and the reader accepts
