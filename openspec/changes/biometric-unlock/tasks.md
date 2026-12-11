@@ -16,7 +16,7 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 - [x] 2.2 Run the narrowest commands against the code without the unlock and confirm every new test fails on its assertion
 - [x] 2.3 Obtain confirmation before Green (João, by delegation)
 
-- [ ] 2.4 Red for the gate (`session-gate.test.tsx`): a lock from Risco, a cold link into Risco, a retry pending across "Sair" and the hint on "Sair"; every one fails on its assertion against `cab1aa0`
+- [x] 2.4 Red for the gate (`session-gate.test.tsx`): a lock from Risco, a cold link into Risco, a retry pending across "Sair" and the hint on "Sair"; every one fails on its assertion against `cab1aa0`
 
 ## 3. Green
 
