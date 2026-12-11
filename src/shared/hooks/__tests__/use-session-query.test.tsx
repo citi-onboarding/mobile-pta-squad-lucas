@@ -2,13 +2,30 @@ import { act, screen, userEvent, waitFor } from "@test/render";
 import { renderRouterWithProviders } from "@test/render-router";
 import { Pressable, Text, View } from "react-native";
 
-import { announceSignedIn, sessionStore } from "@/services/session";
+import { jsonResponse, mockFetch } from "@test/mocks/http";
+
+import {
+  announceSignedIn,
+  announceSignedOut,
+  sessionStore,
+} from "@/services/session";
+import { getContractAlerts, useAlertCount } from "@/shared/contract-alerts";
 import type { CachedResult } from "@/shared/utils";
 
 import { useSessionQuery } from "../use-session-query";
 
 const CREDENTIAL = "S".repeat(43);
+const OTHER_CREDENTIAL = "N".repeat(43);
 const FAILURE = { network: "network failure", server: "server failure" };
+const USER = {
+  id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+  name: "Fernanda Cavalcanti",
+  email: "fernanda@distrilux.com.br",
+  role: "MANAGER" as const,
+  erpSellerName: null,
+};
+
+const fetchMock = mockFetch();
 
 type Request = jest.Mock<Promise<CachedResult<number>>, [string]>;
 
@@ -29,6 +46,45 @@ function Probe({ request }: { request: Request }) {
         accessibilityLabel="Atualizar"
         onPress={() => void refresh()}
       />
+    </View>
+  );
+}
+
+// A request that answers only when the test releases it.
+function deferred(request: Request) {
+  let release: (data: number) => void = () => undefined;
+  request.mockReturnValueOnce(
+    new Promise((resolve) => {
+      release = (data) => resolve({ data, fetchedAt: new Date(), fresh: true });
+    }),
+  );
+  return (data: number) => release(data);
+}
+
+// The account leaves: the device forgets it and every screen is told.
+async function signOut() {
+  await act(async () => {
+    await sessionStore.clear();
+    announceSignedOut();
+  });
+}
+
+// "Entrar com outra conta": another account signs in on the same device.
+async function signInAs(credential: string) {
+  await act(async () => {
+    await sessionStore.save({ credential, user: USER });
+    announceSignedIn();
+  });
+}
+
+// The Avisos badge next to a screen that reads the contract alerts.
+function AlertsProbe() {
+  const { state } = useSessionQuery("alerts-probe", getContractAlerts, FAILURE);
+  const count = useAlertCount();
+  return (
+    <View>
+      <Text>{state.status}</Text>
+      <Text>{`badge ${count ?? "none"}`}</Text>
     </View>
   );
 }
@@ -128,5 +184,75 @@ describe("useSessionQuery", () => {
     });
 
     expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a request that ends after the session ended", async () => {
+    const request: Request = jest.fn<Promise<CachedResult<number>>, [string]>(
+      () => new Promise(() => undefined),
+    );
+    const release = deferred(request);
+    await mount(request);
+
+    await signOut();
+    await act(async () => release(2));
+
+    expect(screen.queryByText("ready 2")).not.toBeOnTheScreen();
+    // The next screen to read this query does not open on the late data.
+    await renderRouterWithProviders({
+      index: () => <Probe request={request} />,
+    });
+    expect(screen.queryByText("ready 2")).not.toBeOnTheScreen();
+  });
+
+  it("reads again for the next account instead of joining the previous one's request", async () => {
+    const request: Request = jest.fn<Promise<CachedResult<number>>, [string]>(
+      () => new Promise(() => undefined),
+    );
+    const releasePrevious = deferred(request);
+    await mount(request);
+    await signOut();
+    const releaseNext = deferred(request);
+
+    await signInAs(OTHER_CREDENTIAL);
+
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith(OTHER_CREDENTIAL);
+    await act(async () => releaseNext(7));
+    await act(async () => releasePrevious(2));
+    expect(screen.getByText("ready 7")).toBeOnTheScreen();
+    expect(screen.queryByText("ready 2")).not.toBeOnTheScreen();
+  });
+
+  it("does not count, in the Avisos badge, alerts that arrive after the session ended", async () => {
+    let answerContracts: () => void = () => undefined;
+    fetchMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answerContracts = () =>
+          resolve(
+            jsonResponse([
+              {
+                id: "a1b2c3d4-0000-4000-8000-000000000001",
+                number: "CT-2026-001",
+                customer: { code: "C-0051", name: "Ótica Santo Amaro" },
+                endDate: "2027-01-05",
+                noticeDays: 30,
+                noticeDeadline: "2026-12-06",
+                autoRenew: true,
+                hasAmendment: false,
+                status: { kind: "NOTICE_OVERDUE" },
+                daysUntilDeadline: -3,
+              },
+            ]),
+          );
+      }),
+    );
+    await renderRouterWithProviders({ index: () => <AlertsProbe /> });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+
+    await signOut();
+    await act(async () => answerContracts());
+
+    expect(screen.getByText("badge none")).toBeOnTheScreen();
+    expect(screen.queryByText("ready")).not.toBeOnTheScreen();
   });
 });

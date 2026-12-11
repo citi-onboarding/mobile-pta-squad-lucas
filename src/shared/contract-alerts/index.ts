@@ -84,6 +84,7 @@ const priority = (a: ContractAlert, b: ContractAlert) =>
 
 /** Reads the contracts and keeps those that ask for action, in priority. */
 export async function getContractAlerts(credential: string) {
+  const startedIn = session;
   const result = await fetchWithCache<ContractAlert[]>(
     "contract-alerts",
     async () => {
@@ -113,7 +114,8 @@ export async function getContractAlerts(credential: string) {
         .sort(priority);
     },
   );
-  setAlertCount(result.data.length);
+  // A list read for an account that has since left does not reach the badge.
+  if (startedIn === session) setAlertCount(result.data.length);
   return result;
 }
 
@@ -124,8 +126,14 @@ function setAlertCount(value: number | null) {
   alertCount = value;
   listeners.forEach((listener) => listener());
 }
-onSignedOut(() => setAlertCount(null));
-onSessionRejected(() => setAlertCount(null));
+// Counts the sessions that ended, so a late answer is told apart.
+let session = 0;
+const forget = () => {
+  session += 1;
+  setAlertCount(null);
+};
+onSignedOut(forget);
+onSessionRejected(forget);
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

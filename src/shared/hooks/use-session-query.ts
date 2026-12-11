@@ -76,8 +76,13 @@ export function useSessionQuery<T>(
   // belongs to (a restore, announced after this tab already read) does not
   // send the same request again.
   const requestedWith = useRef<string | null>(null);
+  // Counts the sessions this tab saw end: an answer to a request made before
+  // the last one ended belongs to the previous account and is dropped.
+  const session = useRef(0);
   const fetchData = useCallback((): Promise<boolean> => {
     if (inFlight.current) return inFlight.current;
+    const startedIn = session.current;
+    const ended = () => startedIn !== session.current;
     const pending: Promise<boolean> = sessionStore
       .load()
       .catch(() => null)
@@ -87,6 +92,7 @@ export function useSessionQuery<T>(
       })
       .then(
         (result) => {
+          if (ended()) return false;
           setState(
             result
               ? {
@@ -102,6 +108,7 @@ export function useSessionQuery<T>(
           return result?.fresh ?? false;
         },
         (error: unknown) => {
+          if (ended()) return false;
           if (error instanceof HttpError && error.status === 401) {
             reportSessionRejected();
             setState({ status: "signedOut" });
@@ -121,7 +128,7 @@ export function useSessionQuery<T>(
       );
     inFlight.current = pending;
     void pending.finally(() => {
-      inFlight.current = null;
+      if (inFlight.current === pending) inFlight.current = null;
     });
     return pending;
   }, []);
@@ -149,6 +156,8 @@ export function useSessionQuery<T>(
   // clears what is on screen, so the next one never sees it.
   useEffect(() => {
     const clear = () => {
+      session.current += 1;
+      inFlight.current = null;
       requestedWith.current = null;
       setState({ status: "loading" });
     };
