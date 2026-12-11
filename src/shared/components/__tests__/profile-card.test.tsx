@@ -88,6 +88,26 @@ describe("Profile card", () => {
     expect(profileButton()).toBeExpanded();
   });
 
+  it("names the backdrop as a button and leaves the card's controls reachable by a screen reader", async () => {
+    await openSignedIn();
+
+    await openProfileCard();
+
+    expect(
+      screen.getByRole("button", { name: "Fechar perfil" }),
+    ).toBeOnTheScreen();
+    // The card itself is not one accessibility element: it would swallow the
+    // switches and "Sair" inside it.
+    let node = screen.getByRole("button", { name: "Sair" }).parent;
+    let wrapper: boolean | undefined;
+    while (node && wrapper === undefined) {
+      if (node.props.accessible !== undefined)
+        wrapper = node.props.accessible as boolean;
+      node = node.parent;
+    }
+    expect(wrapper).toBe(false);
+  });
+
   it("closes with the system back action and keeps the manager signed in on the same tab", async () => {
     await openSignedIn();
     await openProfileCard();

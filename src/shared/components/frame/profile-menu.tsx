@@ -139,6 +139,7 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
       >
         <ThemeScope fade className="flex-1">
           <Pressable
+            accessibilityRole="button"
             accessibilityLabel="Fechar perfil"
             style={{ flex: 1 }}
             onPress={() => close()}
@@ -165,6 +166,7 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
               >
                 {/* Presses on the card stay on the card. */}
                 <Pressable
+                  accessible={false}
                   className="overflow-hidden rounded-card bg-raised"
                   style={raised}
                 >
