@@ -248,6 +248,10 @@ export function AppShell({ title, active, action, children }: AppShellProps) {
   const [owner] = useState(() => ({}));
   const focused = useIsFocused();
   const { enter, side } = useContentEnter(tabIndex(active));
+  // Closed (checking, locked, signed out): the content goes in the same render,
+  // not after the way to Início, and screen readers lose it too.
+  const hidden =
+    useSyncExternalStore(onSessionGateChange, getSessionGate) === "closed";
 
   // Every render while focused: the action (a refresh button) changes as the
   // screen loads. The frame does not re-render this screen, so no loop.
@@ -293,7 +297,17 @@ export function AppShell({ title, active, action, children }: AppShellProps) {
     >
       {/* The sheet's color, from the theme: covers whatever the screen
           sits on. */}
-      <View className="flex-1 bg-background">{children}</View>
+      <View className="flex-1 bg-background">
+        <View
+          style={{ flex: 1, opacity: hidden ? 0 : 1 }}
+          pointerEvents={hidden ? "none" : "auto"}
+          accessibilityElementsHidden={hidden}
+          importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+          aria-hidden={hidden}
+        >
+          {children}
+        </View>
+      </View>
     </Animated.View>
   );
 }
