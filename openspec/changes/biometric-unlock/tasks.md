@@ -10,9 +10,9 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 
 ## 2. Red
 
-- [ ] 2.1 Developer writes the tests through the real routes for every scenario of the delta: the switch (offer, web, on, cancel, failure, off, the choice kept, the icon in both themes), the lock screen (content, accepted, cancelled, failed, the phone's PIN, refused, a fingerprint after a refusal, role changed, server unreachable, no ready reader, unlock off), the lock after the background, "Sair" and "Entrar com outra conta", the connection from the lock screen and the Face ID text
-- [ ] 2.2 Run the narrowest commands against the code without the unlock and confirm every new test fails on its assertion
-- [ ] 2.3 Obtain confirmation before Green (João, by delegation)
+- [x] 2.1 Developer writes the tests through the real routes for every scenario of the delta: the switch (offer, web, on, cancel, failure, off, the choice kept, the icon in both themes), the lock screen (content, accepted, cancelled, failed, the phone's PIN, refused, a fingerprint after a refusal, role changed, server unreachable, no ready reader, unlock off), the lock after the background, "Sair" and "Entrar com outra conta", the connection from the lock screen and the Face ID text
+- [x] 2.2 Run the narrowest commands against the code without the unlock and confirm every new test fails on its assertion
+- [x] 2.3 Obtain confirmation before Green (João, by delegation)
 
 ## 3. Green
 

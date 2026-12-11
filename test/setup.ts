@@ -60,6 +60,14 @@ jest.mock("expo-sensors", () => ({
   },
 }));
 
+// The fingerprint reader: no hardware by default, so the app never locks.
+// A test that needs the lock changes these answers through `jest.mocked`.
+jest.mock("expo-local-authentication", () => ({
+  hasHardwareAsync: jest.fn().mockResolvedValue(false),
+  isEnrolledAsync: jest.fn().mockResolvedValue(false),
+  authenticateAsync: jest.fn().mockResolvedValue({ success: false }),
+}));
+
 // Official in-memory mock of the library, with its own backing store.
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual(
