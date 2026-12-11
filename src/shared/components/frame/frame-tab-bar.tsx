@@ -22,9 +22,9 @@ const PILL = { width: 56, height: 30, top: 8 };
 
 /**
  * The tab bar, integrated with the screen: the theme's chrome tone with a soft
- * edge instead of a border. An amber pill glides to the chosen tab; each icon
- * and label turn as the pill passes them, so color, position and weight move
- * together.
+ * edge instead of a border. An amber pill glides to the chosen tab; the tab it
+ * leaves and the tab it reaches turn with the same spring, so color, position
+ * and weight move together.
  */
 export function FrameTabBar({ active }: { active: AppTab }) {
   // The contract alerts asking for action, from the last read (US-017).
@@ -38,35 +38,47 @@ export function FrameTabBar({ active }: { active: AppTab }) {
   const index = tabIndex(active);
 
   const [mark] = useState(() => new Animated.Value(index));
-  // The tab the pill leaves: only it and the new one change on the way, so
-  // a tab the pill crosses keeps its look.
-  const [from, setFrom] = useState(index);
-  const [lastIndex, setLastIndex] = useState(index);
-  if (index !== lastIndex) {
-    setLastIndex(index);
-    setFrom(lastIndex);
-  }
+  // How lit each tab is, 0 to 1. Every tab keeps its own value bound for the
+  // bar's whole life: with the native driver, a view unbound from an animated
+  // value keeps the last opacity the driver gave it (seen on Android, where
+  // Risco stayed half lit). Only the chosen tab heads to 1, so a tab the pill
+  // crosses stays at 0 and keeps its look.
+  const [lit] = useState(() =>
+    tabs.map((_, i) => {
+      const value = new Animated.Value(i === index ? 1 : 0);
+      // The spring overshoots a little; opacity stays within 0 and 1.
+      const opacity = value.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, 1],
+        extrapolate: "clamp",
+      });
+      return { value, opacity };
+    }),
+  );
   useEffect(() => {
     if (prefersReducedMotion()) {
       mark.setValue(index);
+      lit.forEach(({ value }, i) => value.setValue(i === index ? 1 : 0));
       return;
     }
-    const motion = Animated.spring(mark, {
-      toValue: index,
-      ...spring.indicator,
-      useNativeDriver: nativeDriver,
-    });
+    const motion = Animated.parallel([
+      Animated.spring(mark, {
+        toValue: index,
+        ...spring.indicator,
+        useNativeDriver: nativeDriver,
+      }),
+      // The same spring, so a tab's color turns with the pill's arrival.
+      ...lit.map(({ value }, i) =>
+        Animated.spring(value, {
+          toValue: i === index ? 1 : 0,
+          ...spring.indicator,
+          useNativeDriver: nativeDriver,
+        }),
+      ),
+    ]);
     motion.start();
     return () => motion.stop();
-  }, [index, mark]);
-
-  // 1 when the pill sits on tab `i`, fading to 0 a tab away.
-  const onTab = (i: number) =>
-    mark.interpolate({
-      inputRange: [i - 1, i, i + 1],
-      outputRange: [0, 1, 0],
-      extrapolate: "clamp",
-    });
+  }, [index, mark, lit]);
 
   return (
     <View
@@ -105,7 +117,7 @@ export function FrameTabBar({ active }: { active: AppTab }) {
       {tabs.map((tab, i) => {
         const on = tab.key === active;
         const count = tab.key === "alerts" ? alertCount : undefined;
-        const lit = i === index || i === from ? onTab(i) : 0;
+        const { opacity } = lit[i];
         return (
           <Pressable
             key={tab.key}
@@ -130,7 +142,7 @@ export function FrameTabBar({ active }: { active: AppTab }) {
             >
               <Icon name={tab.icon} size={22} color={themed.ink.muted} />
               <Animated.View
-                style={{ position: "absolute", opacity: lit }}
+                style={{ position: "absolute", opacity }}
                 pointerEvents="none"
               >
                 <Icon
@@ -147,7 +159,7 @@ export function FrameTabBar({ active }: { active: AppTab }) {
                 {tab.label}
               </Text>
               <Animated.View
-                style={{ position: "absolute", opacity: lit }}
+                style={{ position: "absolute", opacity }}
                 pointerEvents="none"
               >
                 <Text className="font-semibold text-caption text-ink">
