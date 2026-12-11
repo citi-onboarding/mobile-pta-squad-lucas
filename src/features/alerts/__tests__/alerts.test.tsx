@@ -177,6 +177,19 @@ describe("Contract alerts content", () => {
     expect(within(card).getByText("Venceu há 3 dias")).toBeOnTheScreen();
   });
 
+  it("reads a notify-by card's deadline as 'Avisar até dd/MM/yyyy' (RN-11)", async () => {
+    await openAvisos();
+
+    const card = await screen.findByRole("button", {
+      name: /Contrato CT-2026-014/,
+    });
+    expect(within(card).getByText("Avisar até 21/12/2026")).toBeOnTheScreen();
+    expect(within(card).getByText("Faltam 12 dias")).toBeOnTheScreen();
+    expect(within(card).queryByText(/Data limite/)).toBeNull();
+    const name = card.props["aria-label"] ?? card.props.accessibilityLabel;
+    expect(name).toContain("Avisar até 21/12/2026");
+  });
+
   it("names each card with the group, the contract, the customer, the deadline and the relative time", async () => {
     await openAvisos();
 
@@ -351,14 +364,18 @@ describe("Refreshing the contract alerts", () => {
     await release();
   });
 
-  it("keeps the contracts and shows the reason when a refresh gets a server error", async () => {
+  it("keeps the contracts and shows the reason with their fetch time when a refresh gets a server error", async () => {
     await openAvisos();
     await screen.findByText("3 contratos pedem ação");
 
     contractsAnswer = () => jsonResponse({ title: "Server" }, { status: 500 });
     await pressRefresh();
 
-    expect(await screen.findByText(SERVER_MESSAGE)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        `${SERVER_MESSAGE} Mostrando dados de 09/12/2026 às 09:00`,
+      ),
+    ).toBeOnTheScreen();
     expect(cards()).toHaveLength(3);
   });
 });
@@ -377,7 +394,7 @@ describe("Contract alerts without connectivity", () => {
     announceSignedOut();
   }
 
-  it("shows the last contracts with their fetch time when fetched today", async () => {
+  it("shows the last contracts with their fetch date and time when fetched today", async () => {
     await fetchOnceAt14h32();
     jest.setSystemTime(new Date(2026, 11, 9, 16, 0));
     contractsAnswer = network;
@@ -386,7 +403,9 @@ describe("Contract alerts without connectivity", () => {
     await chooseTab(/^Avisos/);
 
     expect(
-      await screen.findByText("Sem conexão. Mostrando dados de 14:32"),
+      await screen.findByText(
+        "Não foi possível atualizar agora. Mostrando dados de 09/12/2026 às 14:32",
+      ),
     ).toBeOnTheScreen();
     expect(cards()).toHaveLength(3);
   });
@@ -399,7 +418,9 @@ describe("Contract alerts without connectivity", () => {
     await chooseTab(/^Avisos/);
 
     let node: ReturnType<typeof screen.getByText> | null =
-      await screen.findByText("Sem conexão. Mostrando dados de 14:32");
+      await screen.findByText(
+        "Não foi possível atualizar agora. Mostrando dados de 09/12/2026 às 14:32",
+      );
     let live: unknown = null;
     for (; node && !live; node = node.parent) {
       live = node.props.accessibilityLiveRegion ?? null;
@@ -423,13 +444,15 @@ describe("Contract alerts without connectivity", () => {
     serveApp();
     await openApp();
     await chooseTab(/^Avisos/);
-    await screen.findByText("Sem conexão. Mostrando dados de 14:32");
+    await screen.findByText(
+      "Não foi possível atualizar agora. Mostrando dados de 09/12/2026 às 14:32",
+    );
 
     contractsAnswer = () => contracts([LATE_3]);
     await pressRefresh();
 
     expect(await screen.findByText("1 contrato pede ação")).toBeOnTheScreen();
-    expect(screen.queryByText(/^Sem conexão/)).toBeNull();
+    expect(screen.queryByText(/Mostrando dados de/)).toBeNull();
   });
 });
 

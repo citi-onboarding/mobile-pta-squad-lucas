@@ -21,15 +21,15 @@ Warn the manager, from the phone and even offline, about the contracts whose not
 - `src/shared/hooks/use-session-query.ts`: the session-bound query generalised from the S3-06 hook — loading, failed, ready (fresh or offline copy, refreshing, refresh error), retry, refresh joining simultaneous requests, quiet refresh on focus, `401` reported as a rejected session, the last ready state kept per key for the session and forgotten when it ends. It loads on mount and on the new "session started" signal, ignoring that signal when it already read with the same credential (no double request on restore). The churn-risk hook moved onto it in the batch's Refactor.
 - `src/services/session/signed-in.ts`: `announceSignedIn()` / `onSignedIn()` on `createSignal`; the auth feature announces it whenever the session becomes signed in (sign-in or restore, verified or not).
 - Feature `src/features/alerts`: screen with summary, groups with coloured dot and count, cards (`PressableScale`), skeleton loading, state cards, offline and refresh-failure notice, "Atualizar avisos" header action, the contract sheet and the "Pedidos no financeiro" block.
-- Shared building blocks: `BottomSheet` and `SheetRow` (dimmed backdrop, drag to close, "Fechar", tap outside, back and Esc through `onRequestClose`, focus on the title on native, own `ThemeScope`, no slide with reduced motion), `Skeleton`, `PressableScale`, icons, and `src/shared/utils/format.ts` (`formatCalendarDate`, `formatFetchTime`, `formatMoneyRounded`).
+- Shared building blocks: `BottomSheet` and `SheetRow` (dimmed backdrop, drag to close, "Fechar", tap outside, back and Esc through `onRequestClose`, focus on the title on native, own `ThemeScope`, no slide with reduced motion), `Skeleton`, `PressableScale`, icons, and `src/shared/utils/format.ts` (`formatCalendarDate`, `formatFetchedAt`, `formatMoney`).
 - Test helper `test/signed-in-app.tsx`: `/api/v1/contracts` answers `[]` by default, so the tests of other areas are not disturbed by the Avisos tab reading at sign-in.
 
 ## Resulting behavior
 
 - After signing in or restoring a session (verified or offline), the "Avisos" tab shows the number of contracts that ask for action, without visiting it; its accessible name is "Avisos (n)"; no badge when there are none.
-- Avisos shows "n contratos pedem ação", then "Prazo de aviso vencido" and "Avisar até a data limite" with their counts; each card shows the contract, customer, "Data limite dd/MM/yyyy" and "Venceu há n dias", "Vence hoje" or "Faltam n dias".
+- Avisos shows "n contratos pedem ação", then "Prazo de aviso vencido" and "Avisar até a data limite" with their counts; each card shows the contract, customer, the deadline ("Avisar até dd/MM/yyyy" for `NOTIFY_BY`, per RN-11; "Data limite dd/MM/yyyy" when overdue) and "Venceu há n dias", "Vence hoje" or "Faltam n dias".
 - A card opens the contract sheet with kind, deadline, end of term, notice period, auto-renewal and amendment.
-- Loading, empty ("Nenhum contrato pede aviso agora."), error with "Tentar novamente", refresh by pull or header action, quiet refresh when the tab returns, offline copy with "Sem conexão. Mostrando dados de <hora>", and `401` leading to the expired-session sign-in with the badge cleared.
+- Loading, empty ("Nenhum contrato pede aviso agora."), error with "Tentar novamente", refresh by pull or header action, quiet refresh when the tab returns, offline copy with "Não foi possível atualizar agora. Mostrando dados de <dd/MM/yyyy às HH:mm>", a failed refresh that keeps the fetch time next to its reason, and `401` leading to the expired-session sign-in with the badge cleared.
 - "Pedidos no financeiro" always states that the portal does not provide the information yet.
 
 ## Impact

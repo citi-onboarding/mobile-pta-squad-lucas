@@ -54,8 +54,8 @@ const SELLERS: Seller[] = [
 ];
 
 function summary(
-  revenue = week("2026-11-16", 38_561_400, -25.3, SELLERS),
-  overdue = { customerCount: 9, totalOverdueCents: 7_023_300 },
+  revenue = week("2026-11-16", 38_561_427, -25.3, SELLERS),
+  overdue = { customerCount: 9, totalOverdueCents: 7_023_315 },
   churnRisk = { highCount: 3, mediumCount: 4 },
 ) {
   return { revenue, overdue, churnRisk };
@@ -144,19 +144,21 @@ describe("Início content", () => {
   it("shows the revenue, its variation, the overdue and risk counts, the sellers and the time of the data", async () => {
     await openLoadedHome();
 
-    expect(screen.getByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(screen.getByLabelText("R$ 385.614,27")).toBeOnTheScreen();
     expect(screen.getByText("-25,3%")).toBeOnTheScreen();
     expect(screen.getByText("vs semana anterior")).toBeOnTheScreen();
     expect(
-      screen.getByLabelText("Em atraso: 9 clientes, R$ 70.233 vencidos"),
+      screen.getByLabelText("Em atraso: 9 clientes, R$ 70.233,15 vencidos"),
     ).toBeOnTheScreen();
     expect(
       screen.getByRole("button", { name: "Em risco: 3 alto, 4 médio" }),
     ).toBeOnTheScreen();
     expect(screen.getByText("Por vendedor")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Patrícia Lins: R$ 99.914")).toBeOnTheScreen();
     expect(
-      screen.getByLabelText("Juliana Freitas: R$ 98.966"),
+      screen.getByLabelText("Patrícia Lins: R$ 99.914,00"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Juliana Freitas: R$ 98.966,00"),
     ).toBeOnTheScreen();
     expect(screen.getByText("Atualizado às 09:00")).toBeOnTheScreen();
   });
@@ -171,7 +173,7 @@ describe("Início content", () => {
 
   it("says there is no baseline when the previous week had no revenue", async () => {
     summaryAnswer = () =>
-      jsonResponse(summary(week("2026-11-16", 38_561_400, null)));
+      jsonResponse(summary(week("2026-11-16", 38_561_427, null)));
     await openLoadedHome();
 
     expect(screen.getByText("Sem base na semana anterior")).toBeOnTheScreen();
@@ -183,7 +185,7 @@ describe("Início content", () => {
 
   it("shows a rise with a plus sign", async () => {
     summaryAnswer = () =>
-      jsonResponse(summary(week("2026-11-16", 38_561_400, 20, SELLERS)));
+      jsonResponse(summary(week("2026-11-16", 38_561_427, 20, SELLERS)));
     await openLoadedHome();
 
     expect(screen.getByText("+20,0%")).toBeOnTheScreen();
@@ -192,7 +194,7 @@ describe("Início content", () => {
 
   it("says the revenue is equal to the previous week's instead of a percentage", async () => {
     summaryAnswer = () =>
-      jsonResponse(summary(week("2026-11-16", 38_561_400, 0, SELLERS)));
+      jsonResponse(summary(week("2026-11-16", 38_561_427, 0, SELLERS)));
     await openLoadedHome();
 
     expect(screen.getByText("Igual à semana anterior")).toBeOnTheScreen();
@@ -206,7 +208,7 @@ describe("Início content", () => {
     expect(
       await screen.findByLabelText("Carregando os números da semana…"),
     ).toBeOnTheScreen();
-    expect(screen.queryByLabelText("R$ 385.614")).toBeNull();
+    expect(screen.queryByLabelText("R$ 385.614,27")).toBeNull();
   });
 
   it("shows the load error with a retry when the first load fails with nothing saved", async () => {
@@ -220,7 +222,7 @@ describe("Início content", () => {
       fireEvent.press(screen.getByRole("button", { name: "Tentar novamente" }));
     });
 
-    expect(await screen.findByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("R$ 385.614,27")).toBeOnTheScreen();
   });
 
   it("treats a body outside the contract as a failed load", async () => {
@@ -254,7 +256,7 @@ describe("Início refresh", () => {
 
     await pressRefresh();
 
-    expect(await screen.findByLabelText("R$ 420.000")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("R$ 420.000,00")).toBeOnTheScreen();
     expect(callsTo(SUMMARY_URL)).toHaveLength(2);
     expect(callsTo(SUMMARY_URL)[1][0]).toBe(SUMMARY_URL);
     expect(callsTo(SUMMARY_URL)[1][1].headers.Authorization).toMatch(
@@ -286,7 +288,7 @@ describe("Início refresh", () => {
         "Não foi possível atualizar agora. Tente novamente.",
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(screen.getByLabelText("R$ 385.614,27")).toBeOnTheScreen();
   });
 
   it("keeps the saved numbers and says when they are from when the network fails", async () => {
@@ -296,9 +298,11 @@ describe("Início refresh", () => {
     await pressRefresh();
 
     expect(
-      await screen.findByText("Sem conexão. Mostrando dados de 09:00"),
+      await screen.findByText(
+        "Não foi possível atualizar agora. Mostrando dados de 09/12/2026 às 09:00",
+      ),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(screen.getByLabelText("R$ 385.614,27")).toBeOnTheScreen();
     // The notice already says when: the status line does not repeat it.
     expect(screen.queryByText(/^Atualizado/)).toBeNull();
   });
@@ -310,7 +314,7 @@ describe("Início refresh", () => {
 
     await pullToRefresh();
 
-    expect(await screen.findByLabelText("R$ 420.000")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("R$ 420.000,00")).toBeOnTheScreen();
     expect(callsTo(SUMMARY_URL)).toHaveLength(2);
   });
 
@@ -345,7 +349,7 @@ describe("Início in the app frame", () => {
     await signOutFromProfileCard();
 
     expect(await screen.findByLabelText("E-mail")).toBeOnTheScreen();
-    expect(screen.queryByLabelText("R$ 385.614")).toBeNull();
+    expect(screen.queryByLabelText("R$ 385.614,27")).toBeNull();
   });
 
   it("opens Risco from the risk card", async () => {
@@ -417,11 +421,11 @@ describe("Início weeks", () => {
 
     await previousWeek();
 
-    expect(await screen.findByLabelText("R$ 240.000")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("R$ 240.000,00")).toBeOnTheScreen();
     expect(screen.getByText("09 a 15/11")).toBeOnTheScreen();
     expect(screen.getByText("+20,0%")).toBeOnTheScreen();
     expect(
-      screen.getByLabelText("Carla Menezes: R$ 240.000"),
+      screen.getByLabelText("Carla Menezes: R$ 240.000,00"),
     ).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Patrícia Lins/)).toBeNull();
     expect(screen.getByText(/Indicadores atuais/)).toBeOnTheScreen();
@@ -450,13 +454,13 @@ describe("Início weeks", () => {
   it("returns to the current week from the Semana atual link, which then disappears", async () => {
     await openLoadedHome();
     await previousWeek();
-    await screen.findByLabelText("R$ 240.000");
+    await screen.findByLabelText("R$ 240.000,00");
 
     await act(async () => {
       fireEvent.press(screen.getByRole("button", { name: "Semana atual" }));
     });
 
-    expect(await screen.findByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("R$ 385.614,27")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Semana atual" })).toBeNull();
     expect(screen.queryByText(/Indicadores atuais/)).toBeNull();
   });
@@ -464,23 +468,23 @@ describe("Início weeks", () => {
   it("returns to the current week when the Início tab is pressed on a past week", async () => {
     await openLoadedHome();
     await previousWeek();
-    await screen.findByLabelText("R$ 240.000");
+    await screen.findByLabelText("R$ 240.000,00");
 
     await chooseTab("Início");
 
-    expect(await screen.findByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("R$ 385.614,27")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Semana atual" })).toBeNull();
   });
 
   it("returns to the current week when the manager comes back to Início from another tab", async () => {
     await openLoadedHome();
     await previousWeek();
-    await screen.findByLabelText("R$ 240.000");
+    await screen.findByLabelText("R$ 240.000,00");
 
     await chooseTab("Risco");
     await chooseTab("Início");
 
-    expect(await screen.findByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("R$ 385.614,27")).toBeOnTheScreen();
   });
 
   it("offers a retry when a past week is unavailable offline and shows its saved copy once it is back", async () => {
@@ -491,7 +495,7 @@ describe("Início weeks", () => {
         : jsonResponse({ message: "boom" }, { status: 500 });
     await openLoadedHome();
     await previousWeek();
-    await screen.findByLabelText("R$ 240.000");
+    await screen.findByLabelText("R$ 240.000,00");
     weekAnswer = network;
 
     await previousWeek();
@@ -499,16 +503,18 @@ describe("Início weeks", () => {
     expect(
       await screen.findByRole("button", { name: "Tentar novamente" }),
     ).toBeOnTheScreen();
-    expect(screen.queryByLabelText("R$ 385.614")).toBeNull();
-    expect(screen.queryByLabelText("R$ 240.000")).toBeNull();
+    expect(screen.queryByLabelText("R$ 385.614,27")).toBeNull();
+    expect(screen.queryByLabelText("R$ 240.000,00")).toBeNull();
 
     await act(async () => {
       fireEvent.press(screen.getByRole("button", { name: "Próxima semana" }));
     });
 
-    expect(await screen.findByLabelText("R$ 240.000")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("R$ 240.000,00")).toBeOnTheScreen();
     expect(
-      screen.getByText("Sem conexão. Mostrando dados de 09:00"),
+      screen.getByText(
+        "Não foi possível atualizar agora. Mostrando dados de 09/12/2026 às 09:00",
+      ),
     ).toBeOnTheScreen();
   });
 });

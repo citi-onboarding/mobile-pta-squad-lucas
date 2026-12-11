@@ -13,6 +13,8 @@ export const messages = {
   },
   contract: (number: string) => `Contrato ${number}`,
   deadline: (date: string) => `Data limite ${date}`,
+  // RN-11: the status of a contract still in time reads "Avisar até [data]".
+  notifyBy: (date: string) => `Avisar até ${date}`,
   relative: (daysUntil: number) =>
     daysUntil < 0
       ? `Venceu há ${days(-daysUntil)}`
@@ -32,7 +34,12 @@ export const messages = {
   ordersTitle: "Pedidos no financeiro",
   ordersUnavailable:
     "Ainda indisponível: o portal não informa há quanto tempo cada pedido está no financeiro.",
-  offline: (time: string) => `Sem conexão. Mostrando dados de ${time}`,
+  // PRD text, with the date and the time always (dd/MM/yyyy às HH:mm).
+  offline: (fetchedAt: string) =>
+    `Não foi possível atualizar agora. Mostrando dados de ${fetchedAt}`,
+  // After a failed refresh: the reason, then when the data on screen is from.
+  refreshFailed: (reason: string, fetchedAt: string) =>
+    `${reason} Mostrando dados de ${fetchedAt}`,
   // Same wording as the other screens (S1-05); R2 forbids importing them.
   network:
     "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",

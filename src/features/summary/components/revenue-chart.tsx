@@ -5,7 +5,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { haptics } from "@/services/haptics";
 import { useTheme, useThemeColors } from "@/shared/components";
 import { duration, easing, timed } from "@/shared/motion";
-import { formatMoneyRounded } from "@/shared/utils";
+import { formatMoney } from "@/shared/utils";
 import { colors } from "@/styles/tokens";
 
 import { useBarFill } from "../hooks/use-intro";
@@ -33,7 +33,8 @@ type RevenueChartProps = {
 };
 
 const BAR_AREA = 60;
-const BALLOON_WIDTH = 176;
+// Wide enough for "30/11 a 06/12 · R$ 1.234.567,89" in one line (RN-13 cents).
+const BALLOON_WIDTH = 216;
 const BALLOON_HEIGHT = 26;
 const HIDE_AFTER_MS = 1200;
 const GAP = 6;
@@ -94,7 +95,7 @@ export function RevenueChart({
           formatShortWeekRange(week.weekStart, week.weekEnd),
           week.totalCents === null
             ? messages.chartNoData
-            : formatMoneyRounded(week.totalCents),
+            : formatMoney(week.totalCents),
           week.running,
         ),
       )
@@ -174,7 +175,7 @@ export function RevenueChart({
                   formatShortWeekRange(reading.weekStart, reading.weekEnd),
                   reading.totalCents === null
                     ? messages.chartNoData
-                    : formatMoneyRounded(reading.totalCents),
+                    : formatMoney(reading.totalCents),
                 )}
               </Text>
             </View>

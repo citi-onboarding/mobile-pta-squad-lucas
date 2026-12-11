@@ -14,8 +14,8 @@ import {
 } from "@/shared/components";
 import {
   type CachedResult,
-  formatFetchTime as formatShownTime,
-  formatMoneyRounded,
+  formatFetchedAt,
+  formatMoney,
 } from "@/shared/utils";
 import { colors, radius as radii, space } from "@/styles/tokens";
 
@@ -145,7 +145,7 @@ function SummaryContent({
       >
         {offline && snapshot ? (
           <Notice
-            text={messages.offline(formatShownTime(snapshot.fetchedAt))}
+            text={messages.offline(formatFetchedAt(snapshot.fetchedAt))}
           />
         ) : null}
         {refreshError ? <Notice text={messages.refreshError} /> : null}
@@ -363,12 +363,12 @@ function RevenueFigures({
     <View className="gap-1">
       <Text
         // The real total for screen readers, whatever the count shows.
-        accessibilityLabel={formatMoneyRounded(revenue.totalCents)}
+        accessibilityLabel={formatMoney(revenue.totalCents)}
         className={`font-bold text-display tabular-nums ${look.dark ? "text-amber" : "text-ink"}`}
         numberOfLines={1}
         adjustsFontSizeToFit
       >
-        {formatMoneyRounded(shownCents)}
+        {formatMoney(shownCents)}
       </Text>
       <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
         {change !== null && !flat ? (
@@ -404,7 +404,7 @@ function RevenueFigures({
 function OverdueCard({ data }: { data: DashboardSummary }) {
   const card = useElevation("card");
   const { customerCount, totalOverdueCents } = data.overdue;
-  const amount = messages.overdueAmount(formatMoneyRounded(totalOverdueCents));
+  const amount = messages.overdueAmount(formatMoney(totalOverdueCents));
   return (
     // Informative only: no press look, since it opens nothing yet.
     <View
@@ -533,7 +533,7 @@ function SellerRow({
   return (
     <View
       accessible
-      accessibilityLabel={`${name}: ${formatMoneyRounded(cents)}`}
+      accessibilityLabel={`${name}: ${formatMoney(cents)}`}
       className="gap-2"
     >
       <View className="flex-row items-baseline justify-between gap-3">
@@ -544,7 +544,7 @@ function SellerRow({
           {name}
         </Text>
         <Text className="font-semibold text-body tabular-nums text-ink">
-          {formatMoneyRounded(cents)}
+          {formatMoney(cents)}
         </Text>
       </View>
       <View className="h-1.5 overflow-hidden rounded-full bg-sunken">

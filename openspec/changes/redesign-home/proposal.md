@@ -5,8 +5,8 @@ The home of S3-03 was built before the app had a frame: it draws its own bar wit
 ## What Changes
 
 - Início sits inside the frame: the header title and its "Atualizar" action, the tab bar, and "Sair" on the profile card. The bar of S3-03 goes away. Pulling down refreshes it with the same plug as Risco and Avisos, and tapping the Início tab brings the screen back to the current week.
-- The revenue card gets the week selector with arrows (44 pt targets), the figure with its variation against the previous week (drop, rise, no baseline, equal) and the offline notice "Sem conexão. Mostrando dados de <time>", the same sentence as Risco and Avisos.
-- A chart of the last 8 weeks inside the card: bars from zero, the shown week highlighted, a balloon with the week and the rounded total while touching or dragging (it never changes the card's week), a "sem dados" mark for a week that could not be read, a loading state, and a screen-reader summary of the 8 weeks.
+- The revenue card gets the week selector with arrows (44 pt targets), the figure with its variation against the previous week (drop, rise, no baseline, equal) and the offline notice "Não foi possível atualizar agora. Mostrando dados de <dd/MM/yyyy às HH:mm>", the same sentence as Risco and Avisos (PRD text).
+- A chart of the last 8 weeks inside the card: bars from zero, the shown week highlighted, a balloon with the week and its total in reais with cents (`R$ 1.234,56`, RN-13) while touching or dragging (it never changes the card's week), a "sem dados" mark for a week that could not be read, a loading state, and a screen-reader summary of the 8 weeks.
 - In a past week, a status line says "Indicadores atuais" (the overdue and risk counts are today's) and a "Semana atual ›" link returns to the current week.
 - The risk card opens the Risco tab. The seller breakdown follows the shown week.
 - Reduced motion is respected; the light theme shows a white card and the dark theme a navy one (visual, not specified).

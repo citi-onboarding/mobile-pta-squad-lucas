@@ -313,7 +313,7 @@ describe("Customer detail", () => {
     mainReason: "Não compra há 75 dias",
     seller: { id: "s-1", name: "Patrícia Lima" },
     lastPurchaseDate: "2026-09-23",
-    revenue12mCents: 18_432_000,
+    revenue12mCents: 18_432_050,
     contact: {
       contactedAt: CONTACTED_ON_1_DEC,
       recordedBy: { name: "Lucas Andrade" },
@@ -365,7 +365,7 @@ describe("Customer detail", () => {
     expect(screen.getByText("Última compra")).toBeOnTheScreen();
     expect(screen.getByText("23/09/2026")).toBeOnTheScreen();
     expect(screen.getByText("Faturamento em 12 meses")).toBeOnTheScreen();
-    expect(screen.getByText("R$ 184.320")).toBeOnTheScreen();
+    expect(screen.getByText("R$ 184.320,50")).toBeOnTheScreen();
     expect(screen.getByText("Último contato")).toBeOnTheScreen();
     expect(screen.getByText("01/12/2026, por Lucas Andrade")).toBeOnTheScreen();
     expect(screen.getByText("Risco calculado em")).toBeOnTheScreen();

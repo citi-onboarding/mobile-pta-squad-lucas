@@ -21,7 +21,7 @@ import type {
   ContractAlert,
   ContractAlertKind,
 } from "@/shared/contract-alerts";
-import { formatCalendarDate, formatFetchTime } from "@/shared/utils";
+import { formatCalendarDate, formatFetchedAt } from "@/shared/utils";
 import { radius } from "@/styles/tokens";
 
 import { useAlerts } from "../hooks/use-alerts";
@@ -107,8 +107,12 @@ export function AlertsScreen() {
                 {state.refreshError || !state.fresh ? (
                   <View className="rounded-card bg-amber-soft px-4 py-3">
                     <Text className="font-medium text-meta text-warning">
-                      {state.refreshError ??
-                        messages.offline(formatFetchTime(state.fetchedAt))}
+                      {state.refreshError
+                        ? messages.refreshFailed(
+                            state.refreshError,
+                            formatFetchedAt(state.fetchedAt),
+                          )
+                        : messages.offline(formatFetchedAt(state.fetchedAt))}
                     </Text>
                   </View>
                 ) : null}
@@ -192,7 +196,11 @@ function ContractCard({
   const card = useElevation("card");
   const style = tone[alert.kind];
   const relative = messages.relative(alert.daysUntilDeadline);
-  const deadline = messages.deadline(formatCalendarDate(alert.noticeDeadline));
+  const date = formatCalendarDate(alert.noticeDeadline);
+  const deadline =
+    alert.kind === "NOTIFY_BY"
+      ? messages.notifyBy(date)
+      : messages.deadline(date);
   return (
     <PressableScale
       accessibilityRole="button"

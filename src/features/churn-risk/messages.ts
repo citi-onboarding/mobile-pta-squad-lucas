@@ -28,7 +28,12 @@ export const messages = {
     contactBy: (date: string, name: string) => `${date}, por ${name}`,
     noContact: "Nenhum registrado",
   },
-  offline: (time: string) => `Sem conexão. Mostrando dados de ${time}`,
+  // PRD text, with the date and the time always (dd/MM/yyyy às HH:mm).
+  offline: (fetchedAt: string) =>
+    `Não foi possível atualizar agora. Mostrando dados de ${fetchedAt}`,
+  // After a failed refresh: the reason, then when the data on screen is from.
+  refreshFailed: (reason: string, fetchedAt: string) =>
+    `${reason} Mostrando dados de ${fetchedAt}`,
   // Same wording as the sign-in failures (S1-05); R2 forbids importing them.
   network:
     "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",

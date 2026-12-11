@@ -28,7 +28,7 @@ jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation(((
 
 const fetchMock = mockFetch();
 
-const TOTAL = { ...SUMMARY.revenue, totalCents: 38_561_400 };
+const TOTAL = { ...SUMMARY.revenue, totalCents: 38_561_427 };
 
 /**
  * The summary answer is held until the device setting is in place, so that the
@@ -68,7 +68,7 @@ describe("Início with reduced motion", () => {
 
     await screen.findByText("Por vendedor");
 
-    expect(screen.getByText("R$ 385.614")).toBeOnTheScreen();
+    expect(screen.getByText("R$ 385.614,27")).toBeOnTheScreen();
   });
 
   it("counts the revenue up from zero when motion is allowed", async () => {
@@ -76,10 +76,10 @@ describe("Início with reduced motion", () => {
 
     await screen.findByText("Por vendedor");
 
-    expect(screen.queryByText("R$ 385.614")).toBeNull();
+    expect(screen.queryByText("R$ 385.614,27")).toBeNull();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(1500);
     });
-    expect(screen.getByText("R$ 385.614")).toBeOnTheScreen();
+    expect(screen.getByText("R$ 385.614,27")).toBeOnTheScreen();
   });
 });

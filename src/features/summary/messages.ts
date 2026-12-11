@@ -7,8 +7,9 @@ export const messages = {
   offlineIndicators: (time: string) => `Indicadores atuais salvos ${time}.`,
   loading: "Carregando os números da semana…",
   updatedAt: (time: string) => `Atualizado ${time}`,
-  // Same wording as Risco and Avisos (S3-06); R2 forbids importing it.
-  offline: (time: string) => `Sem conexão. Mostrando dados de ${time}`,
+  // PRD text, the same as Risco and Avisos; R2 forbids importing it.
+  offline: (fetchedAt: string) =>
+    `Não foi possível atualizar agora. Mostrando dados de ${fetchedAt}`,
   revenueTitle: "Faturamento",
   versusPrevious: "vs semana anterior",
   noBaseline: "Sem base na semana anterior",

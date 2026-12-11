@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 
 import { BottomSheet, SheetRow } from "@/shared/components";
-import { formatCalendarDate, formatMoneyRounded } from "@/shared/utils";
+import { formatCalendarDate, formatMoney } from "@/shared/utils";
 
 import { messages } from "../messages";
 import type { ChurnRiskItem } from "../types";
@@ -67,7 +67,7 @@ export function RiskDetailSheet({ item, open, onClose }: RiskDetailSheetProps) {
         {detail.revenue12mCents === null ? null : (
           <SheetRow
             label={messages.detail.revenue12m}
-            value={formatMoneyRounded(detail.revenue12mCents)}
+            value={formatMoney(detail.revenue12mCents)}
           />
         )}
         <SheetRow

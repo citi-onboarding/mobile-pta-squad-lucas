@@ -6,7 +6,7 @@ Warns the sales manager, from the phone and even without connectivity, about the
 
 ### Requirement: Contract alerts content
 
-The contracts SHALL be requested from the portal backend at `GET /api/v1/contracts` with the session credential as a Bearer token, and never from any other host. Only the contracts the backend classifies as `NOTICE_OVERDUE` or `NOTIFY_BY` SHALL be shown; the classification and the number of days to the deadline are the backend's and MUST NOT be recalculated on the device. The contracts SHALL be shown in two groups, in this order: "Prazo de aviso vencido" (`NOTICE_OVERDUE`), the most late first, and "Avisar até a data limite" (`NOTIFY_BY`), the closest deadline first; each group heading SHALL show how many contracts it holds, and a group without contracts MUST NOT be shown. Above the groups, a summary SHALL read "1 contrato pede ação" or "<n> contratos pedem ação". Each contract SHALL show the customer name, the contract number alone ("<number>", without the word "Contrato", so that the number fits in full on a small phone), "Data limite dd/MM/yyyy" read as a calendar date without time-zone conversion, and the relative time: "Venceu há <n> dias" when the deadline passed, "Vence hoje" on the deadline, "Faltam <n> dias" before it, with "1 dia" in the singular. The alert kind MUST be identified by its text, not only by colour. Each contract SHALL be a button whose accessible name holds the group, the contract, the customer, the deadline and the relative time.
+The contracts SHALL be requested from the portal backend at `GET /api/v1/contracts` with the session credential as a Bearer token, and never from any other host. Only the contracts the backend classifies as `NOTICE_OVERDUE` or `NOTIFY_BY` SHALL be shown; the classification and the number of days to the deadline are the backend's and MUST NOT be recalculated on the device. The contracts SHALL be shown in two groups, in this order: "Prazo de aviso vencido" (`NOTICE_OVERDUE`), the most late first, and "Avisar até a data limite" (`NOTIFY_BY`), the closest deadline first; each group heading SHALL show how many contracts it holds, and a group without contracts MUST NOT be shown. Above the groups, a summary SHALL read "1 contrato pede ação" or "<n> contratos pedem ação". Each contract SHALL show the customer name, the contract number alone ("<number>", without the word "Contrato", so that the number fits in full on a small phone), the deadline read as a calendar date without time-zone conversion — "Avisar até dd/MM/yyyy" for a `NOTIFY_BY` contract (the status wording of RN-11) and "Data limite dd/MM/yyyy" for a `NOTICE_OVERDUE` one — and the relative time: "Venceu há <n> dias" when the deadline passed, "Vence hoje" on the deadline, "Faltam <n> dias" before it, with "1 dia" in the singular. The alert kind MUST be identified by its text, not only by colour. Each contract SHALL be a button whose accessible name holds the group, the contract, the customer, the deadline and the relative time.
 
 #### Scenario: Overdue notices come first
 
@@ -18,6 +18,11 @@ The contracts SHALL be requested from the portal backend at `GET /api/v1/contrac
 - **WHEN** a `NOTICE_OVERDUE` contract "CT-2026-003" of "Luz & Cia" has the deadline 2026-12-06 and `daysUntilDeadline` -3
 - **THEN** its card shows "Luz & Cia", "CT-2026-003", "Data limite 06/12/2026" and "Venceu há 3 dias"
 - **AND** its accessible name still reads "Contrato CT-2026-003"
+
+#### Scenario: Notify-by card reads its status per RN-11
+
+- **WHEN** a `NOTIFY_BY` contract "CT-2026-014" has the deadline 2026-12-21 and `daysUntilDeadline` 12
+- **THEN** its card shows "Avisar até 21/12/2026" and "Faltam 12 dias", and not "Data limite 21/12/2026"
 
 #### Scenario: Relative time on the deadline and before it
 
@@ -65,7 +70,7 @@ While the first answer is pending, Avisos SHALL show only a loading state announ
 
 ### Requirement: Refreshing the contract alerts
 
-Pulling Avisos down, or pressing "Atualizar avisos" in the header, SHALL request the contracts again and replace them with the new answer. While a request runs, "Atualizar avisos" SHALL be disabled and report itself busy, so that a second press sends no request; on the error screen it SHALL retry like "Tentar novamente". Each time the Avisos tab returns to view, the contracts SHALL be requested again in the background, keeping those on screen until the answer arrives. When a refresh fails with a server or contract error while contracts are on screen, they SHALL stay and a notice SHALL state the failure reason.
+Pulling Avisos down, or pressing "Atualizar avisos" in the header, SHALL request the contracts again and replace them with the new answer. While a request runs, "Atualizar avisos" SHALL be disabled and report itself busy, so that a second press sends no request; on the error screen it SHALL retry like "Tentar novamente". Each time the Avisos tab returns to view, the contracts SHALL be requested again in the background, keeping those on screen until the answer arrives. When a refresh fails with a server or contract error while contracts are on screen, they SHALL stay and a notice SHALL state the failure reason followed by "Mostrando dados de dd/MM/yyyy às HH:mm", the fetch time of the contracts on screen.
 
 #### Scenario: Refresh button
 
@@ -85,16 +90,16 @@ Pulling Avisos down, or pressing "Atualizar avisos" in the header, SHALL request
 #### Scenario: Refresh fails with a server error
 
 - **WHEN** the contracts are shown and a refresh is answered `500`
-- **THEN** the previous contracts stay and the notice "O servidor não conseguiu responder corretamente. Tente novamente em instantes." is shown
+- **THEN** the previous contracts stay and the notice "O servidor não conseguiu responder corretamente. Tente novamente em instantes. Mostrando dados de 09/12/2026 às 09:00" is shown, with the fetch time of those contracts
 
 ### Requirement: Contract alerts without connectivity
 
-When the contracts cannot reach the server or get no answer in time, the last contracts fetched on the device SHALL be shown with the notice "Sem conexão. Mostrando dados de <time>", where `<time>` is the fetch time as `HH:mm` when it was fetched on the current day, or `dd/MM às HH:mm` otherwise. The notice SHALL be announced to assistive technologies. Without a stored copy, "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente." and "Tentar novamente" SHALL be shown. A later successful request SHALL remove the notice.
+When the contracts cannot reach the server or get no answer in time, the last contracts fetched on the device SHALL be shown with the notice "Não foi possível atualizar agora. Mostrando dados de <date and time>" (the PRD text), where `<date and time>` is the fetch time, always as `dd/MM/yyyy às HH:mm`, even when it was fetched on the current day. The notice SHALL be announced to assistive technologies. Without a stored copy, "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente." and "Tentar novamente" SHALL be shown. A later successful request SHALL remove the notice.
 
 #### Scenario: Offline with contracts fetched today
 
 - **WHEN** the contracts were fetched today at 14:32 and Avisos is opened again without connectivity
-- **THEN** the same contracts are shown with "Sem conexão. Mostrando dados de 14:32"
+- **THEN** the same contracts are shown with "Não foi possível atualizar agora. Mostrando dados de 09/12/2026 às 14:32"
 
 #### Scenario: Offline without a stored copy
 
@@ -103,7 +108,7 @@ When the contracts cannot reach the server or get no answer in time, the last co
 
 #### Scenario: Connectivity returns
 
-- **WHEN** the "Sem conexão" notice is shown and a refresh succeeds
+- **WHEN** the offline notice is shown and a refresh succeeds
 - **THEN** the notice disappears and the new contracts are shown
 
 ### Requirement: Session rejected while reading the contracts

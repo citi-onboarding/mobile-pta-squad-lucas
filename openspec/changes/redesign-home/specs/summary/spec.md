@@ -2,7 +2,7 @@
 
 ### Requirement: Display weekly commercial summary on the manager home screen
 
-When a manager is signed in, the application MUST fetch `GET /api/v1/dashboard/summary` with the session Bearer token and display the weekly revenue, comparison against the previous week, overdue customer count and total amount, churn-risk high and medium counts, and per-seller revenue breakdown formatted in Brazilian Portuguese (`pt-BR`) and Brazilian Reais (`R$`).
+When a manager is signed in, the application MUST fetch `GET /api/v1/dashboard/summary` with the session Bearer token and display the weekly revenue, comparison against the previous week, overdue customer count and total amount, churn-risk high and medium counts, and per-seller revenue breakdown formatted in Brazilian Portuguese (`pt-BR`) and Brazilian Reais (`R$`). Every amount MUST be shown in reais with cents, as `R$ 1.234,56` (`-R$ 1.234,56` when negative), per RN-13, converted from the API's integer cents.
 
 #### Scenario: Summary loads successfully from the portal API
 
@@ -48,7 +48,7 @@ The summary loader MUST use the shared offline cache helper (`fetchWithCache`) s
 
 - **WHEN** the summary was previously loaded and a subsequent fetch fails due to a network error
 - **THEN** the screen MUST keep displaying the cached numbers
-- **AND** MUST display the notice `Sem conexão. Mostrando dados de <time>`, where `<time>` is `HH:mm`, or `dd/MM às HH:mm` when the snapshot is not from today
+- **AND** MUST display the notice `Não foi possível atualizar agora. Mostrando dados de <date and time>`, where `<date and time>` is always `dd/MM/yyyy às HH:mm`, even when the snapshot is from today
 - **AND** MUST NOT repeat the same time in the status line below the revenue card.
 
 #### Scenario: Response outside the contract
@@ -97,7 +97,7 @@ Pulling the home down from its top MUST refresh the summary with the same plug i
 
 ### Requirement: Revenue card with week selector and variation
 
-The revenue card MUST show the date range of the shown week between previous and next arrows with touch targets of at least 44 points, the weekly revenue rounded to whole reais, and the variation against the previous week.
+The revenue card MUST show the date range of the shown week between previous and next arrows with touch targets of at least 44 points, the weekly revenue in reais with cents (`R$ 385.614,27`, RN-13), and the variation against the previous week.
 
 #### Scenario: Revenue dropped against the previous week
 
@@ -131,7 +131,7 @@ Under the figures, the revenue card MUST show a chart of the last 8 weeks, the s
 #### Scenario: Chart lists the 8 weeks for screen readers
 
 - **WHEN** the summary and the history have loaded
-- **THEN** the chart MUST be exposed as an image named `Faturamento das últimas 8 semanas` followed by 8 entries, each with its date range and rounded total, the running week marked `(semana atual)`.
+- **THEN** the chart MUST be exposed as an image named `Faturamento das últimas 8 semanas` followed by 8 entries, each with its date range and its total in reais with cents, the running week marked `(semana atual)`.
 
 #### Scenario: Chart is loading
 
@@ -146,7 +146,7 @@ Under the figures, the revenue card MUST show a chart of the last 8 weeks, the s
 #### Scenario: Touching a bar reads the week without changing the card
 
 - **WHEN** the manager touches or drags along the chart
-- **THEN** a reading MUST name the touched week and its rounded total
+- **THEN** a reading MUST name the touched week and its total in reais with cents
 - **AND** the week shown in the revenue card MUST NOT change.
 
 #### Scenario: A history week answers 401
@@ -190,7 +190,7 @@ The `Por vendedor` list MUST show the sellers and revenue of the week shown in t
 #### Scenario: Sellers of a past week
 
 - **WHEN** the manager selects a previous week
-- **THEN** the list MUST show that week's sellers and rounded revenue instead of the current week's.
+- **THEN** the list MUST show that week's sellers and their revenue in reais with cents instead of the current week's.
 
 ### Requirement: Reduced motion is respected
 

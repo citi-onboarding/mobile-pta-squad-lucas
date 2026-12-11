@@ -27,6 +27,7 @@ Let the manager narrow the churn-risk list to a band and see, for each customer,
 - The filter shows "Todos", "Alto" and "Médio" with their counts; choosing a band shows only it, in the server's order; the choice survives refreshes and tab changes and resets to "Todos" in a new session; a band without customers says "Nenhum cliente em risco alto." or "… médio."; no filter while loading, on error or with no customer at risk.
 - A card opens the customer sheet; "Fechar", tap outside, back, Esc (web) and drag close it, leaving the list, filter and scroll as they were.
 - No churn probability anywhere.
+- Review fixes (PR #13): the 12-month revenue reads in reais with cents (`R$ 184.320,50`, RN-13); offline, the list shows "Não foi possível atualizar agora. Mostrando dados de dd/MM/yyyy às HH:mm" (PRD text); a failed refresh shows its reason followed by "Mostrando dados de dd/MM/yyyy às HH:mm".
 - On web the list's cards are focusable, so axe no longer reports `scrollable-region-focusable`.
 
 ## Impact

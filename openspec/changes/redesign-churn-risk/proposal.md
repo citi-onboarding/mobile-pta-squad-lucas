@@ -8,6 +8,7 @@ The churn-risk list of S3-06 is a plain column of rows: the manager cannot narro
 - Denser cards: a side stripe in the band's colour, "Risco alto" in red and "Risco médio" in amber (always named in text), the figure in the reason stressed in bold, and seller, last purchase and a different calculation date on one line. These are visual, not requirements.
 - Each card becomes a button that opens the customer's detail sheet: band and reason, code and segment below the name, seller, last purchase, 12-month revenue, last contact (date and who recorded it) and the calculation date. The churn probability is never shown.
 - The service also reads `customerCode`, `segment`, `revenue12mCents` and `contact` from `GET /api/v1/churn-risk`, leniently: a missing or odd extra field leaves its line out of the sheet instead of failing the list. The guard on the fields S3-06 already requires stays as it is.
+- Money in the sheet reads in reais with cents (`R$ 1.234,56`, RN-13); the offline notice uses the PRD text with date and time, and a failed refresh shows its reason and the fetch date and time.
 - The cards are focusable, so the list is no longer a scrollable region without focusable content on web.
 - JavaScript only: no new dependency, no `app.json` or config-plugin change, no permission.
 
@@ -19,7 +20,7 @@ None.
 
 ### Modified Capabilities
 
-- `churn-risk`: adds "Band filter" and "Customer detail".
+- `churn-risk`: adds "Band filter" and "Customer detail"; modifies "Refreshing the list" (a failed refresh keeps the fetch date and time next to its reason) and "Churn-risk list without connectivity" (the PRD text "Não foi possível atualizar agora. Mostrando dados de dd/MM/yyyy às HH:mm").
 
 ## Impact
 

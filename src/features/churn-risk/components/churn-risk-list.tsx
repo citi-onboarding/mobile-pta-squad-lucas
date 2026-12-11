@@ -21,7 +21,7 @@ import {
   nativeDriver,
   prefersReducedMotion,
 } from "@/shared/motion";
-import { formatFetchTime } from "@/shared/utils";
+import { formatFetchedAt } from "@/shared/utils";
 import { space } from "@/styles/tokens";
 
 import { useChurnRisk } from "../hooks/use-churn-risk";
@@ -173,9 +173,12 @@ function ChurnRiskBody({
 
   const { data: list, fresh, fetchedAt, refreshError } = state;
   const listDate = list.calculatedAt ? formatDate(list.calculatedAt) : null;
-  const notice =
-    refreshError ??
-    (fresh ? null : messages.offline(formatFetchTime(fetchedAt)));
+  const shownFrom = formatFetchedAt(fetchedAt);
+  const notice = refreshError
+    ? messages.refreshFailed(refreshError, shownFrom)
+    : fresh
+      ? null
+      : messages.offline(shownFrom);
   const high = list.items.filter((item) => item.band === "HIGH").length;
   const filters = [
     { key: "ALL", label: messages.filterAll, count: list.items.length },
