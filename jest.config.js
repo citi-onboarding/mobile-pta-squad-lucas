@@ -15,6 +15,15 @@ module.exports = {
 
   setupFilesAfterEnv: ["<rootDir>/test/setup.ts"],
 
+  // three ships ES modules (also examples/jsm) that jest-expo's default list
+  // does not transform. Under pnpm the package lives in node_modules/.pnpm/,
+  // which the `.pnpm` alternative already lets through.
+  transformIgnorePatterns: [
+    "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|three))",
+    "/node_modules/react-native-reanimated/plugin/",
+    "/node_modules/@react-native/babel-preset/",
+  ],
+
   // These aliases must agree with tsconfig.json. Order matters:
   // "@/assets/*" is more specific and has to be evaluated before "@/*".
   moduleNameMapper: {

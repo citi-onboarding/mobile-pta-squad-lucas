@@ -44,6 +44,22 @@ jest.mock("expo-secure-store", () => {
   };
 });
 
+// The GL surface and the motion sensor are device hardware. The fake GLView
+// never creates a context, so the scene draws nothing and the connection goes
+// straight to the destination (the scene's no-GL fallback).
+jest.mock("expo-gl", () => {
+  const { View } = jest.requireActual("react-native");
+  return { GLView: View };
+});
+
+jest.mock("expo-sensors", () => ({
+  DeviceMotion: {
+    isAvailableAsync: jest.fn().mockResolvedValue(false),
+    setUpdateInterval: jest.fn(),
+    addListener: jest.fn(() => ({ remove: jest.fn() })),
+  },
+}));
+
 // Official in-memory mock of the library, with its own backing store.
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual(

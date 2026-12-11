@@ -10,9 +10,9 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 
 ## 2. Red
 
-- [ ] 2.1 Developer writes the tests through the real routes for every scenario of the delta: the form and the hidden scene, password visibility, keyboard and autofill, the connection (timeline, flash, vibration, failing frame, stopped loop, no context, reduced motion, refused sign-in), the tilt, the card background, the status bar icons, the web page and the iOS usage text; and the edges of the pulse in the scene
-- [ ] 2.2 Run the narrowest commands against the previous sign-in and confirm every new test fails on its assertion
-- [ ] 2.3 Obtain confirmation before Green (João, by delegation)
+- [x] 2.1 Developer writes the tests through the real routes for every scenario of the delta: the form and the hidden scene, password visibility, keyboard and autofill, the connection (timeline, flash, vibration, failing frame, stopped loop, no context, reduced motion, refused sign-in), the tilt, the card background, the status bar icons, the web page and the iOS usage text; and the edges of the pulse in the scene
+- [x] 2.2 Run the narrowest commands against the previous sign-in and confirm every new test fails on its assertion
+- [x] 2.3 Obtain confirmation before Green (João, by delegation)
 
 ## 3. Green
 
