@@ -6,7 +6,7 @@ Warns the sales manager, from the phone and even without connectivity, about the
 
 ### Requirement: Contract alerts content
 
-The contracts SHALL be requested from the portal backend at `GET /api/v1/contracts` with the session credential as a Bearer token, and never from any other host. Only the contracts the backend classifies as `NOTICE_OVERDUE` or `NOTIFY_BY` SHALL be shown; the classification and the number of days to the deadline are the backend's and MUST NOT be recalculated on the device. The contracts SHALL be shown in two groups, in this order: "Prazo de aviso vencido" (`NOTICE_OVERDUE`), the most late first, and "Avisar até a data limite" (`NOTIFY_BY`), the closest deadline first; each group heading SHALL show how many contracts it holds, and a group without contracts MUST NOT be shown. Above the groups, a summary SHALL read "1 contrato pede ação" or "<n> contratos pedem ação". Each contract SHALL show the customer name, "Contrato <number>", "Data limite dd/MM/yyyy" read as a calendar date without time-zone conversion, and the relative time: "Venceu há <n> dias" when the deadline passed, "Vence hoje" on the deadline, "Faltam <n> dias" before it, with "1 dia" in the singular. The alert kind MUST be identified by its text, not only by colour. Each contract SHALL be a button whose accessible name holds the group, the contract, the customer, the deadline and the relative time.
+The contracts SHALL be requested from the portal backend at `GET /api/v1/contracts` with the session credential as a Bearer token, and never from any other host. Only the contracts the backend classifies as `NOTICE_OVERDUE` or `NOTIFY_BY` SHALL be shown; the classification and the number of days to the deadline are the backend's and MUST NOT be recalculated on the device. The contracts SHALL be shown in two groups, in this order: "Prazo de aviso vencido" (`NOTICE_OVERDUE`), the most late first, and "Avisar até a data limite" (`NOTIFY_BY`), the closest deadline first; each group heading SHALL show how many contracts it holds, and a group without contracts MUST NOT be shown. Above the groups, a summary SHALL read "1 contrato pede ação" or "<n> contratos pedem ação". Each contract SHALL show the customer name, the contract number alone ("<number>", without the word "Contrato", so that the number fits in full on a small phone), "Data limite dd/MM/yyyy" read as a calendar date without time-zone conversion, and the relative time: "Venceu há <n> dias" when the deadline passed, "Vence hoje" on the deadline, "Faltam <n> dias" before it, with "1 dia" in the singular. The alert kind MUST be identified by its text, not only by colour. Each contract SHALL be a button whose accessible name holds the group, the contract, the customer, the deadline and the relative time.
 
 #### Scenario: Overdue notices come first
 
@@ -16,7 +16,8 @@ The contracts SHALL be requested from the portal backend at `GET /api/v1/contrac
 #### Scenario: Contract card content
 
 - **WHEN** a `NOTICE_OVERDUE` contract "CT-2026-003" of "Luz & Cia" has the deadline 2026-12-06 and `daysUntilDeadline` -3
-- **THEN** its card shows "Luz & Cia", "Contrato CT-2026-003", "Data limite 06/12/2026" and "Venceu há 3 dias"
+- **THEN** its card shows "Luz & Cia", "CT-2026-003", "Data limite 06/12/2026" and "Venceu há 3 dias"
+- **AND** its accessible name still reads "Contrato CT-2026-003"
 
 #### Scenario: Relative time on the deadline and before it
 

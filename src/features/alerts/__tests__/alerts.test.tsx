@@ -168,7 +168,9 @@ describe("Contract alerts content", () => {
       name: /Contrato CT-2026-003/,
     });
     expect(within(card).getByText("Luz & Cia")).toBeOnTheScreen();
-    expect(within(card).getByText("Contrato CT-2026-003")).toBeOnTheScreen();
+    expect(within(card).getByText("CT-2026-003")).toBeOnTheScreen();
+    // The number alone, so that it fits in full on a small phone.
+    expect(within(card).queryByText("Contrato CT-2026-003")).toBeNull();
     expect(
       within(card).getByText(/Data limite 06\/12\/2026/),
     ).toBeOnTheScreen();
