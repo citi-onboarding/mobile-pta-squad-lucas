@@ -27,8 +27,8 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test:tooling`, `pnpm skills:check`, `pnpm spec:validate`, `pnpm exec jest --maxWorkers=2 --coverage`, `pnpm run doctor` and `pnpm build`
+- [x] 5.1 Run `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test:tooling`, `pnpm skills:check`, `pnpm spec:validate`, `pnpm exec jest --maxWorkers=2 --coverage`, `pnpm run doctor` and `pnpm build`
 - [ ] 5.2 Check by hand on the Samsung A34: the reader sheet, the PIN alternative, the lock after 30 seconds, "Sair" that locks, "Entrar com outra conta", the first frames of the scene on the lock screen, the white icon in the dark theme, and the iOS Face ID prompt (João)
-- [ ] 5.3 Write `docs/changes/biometric-unlock.md` from `docs/templates/change.md` and index it
-- [ ] 5.4 Write ADR-0006 for the fingerprint unlock and index it
+- [x] 5.3 Write `docs/changes/biometric-unlock.md` from `docs/templates/change.md` and index it
+- [x] 5.4 Write ADR-0006 for the fingerprint unlock and index it
 - [ ] 5.5 Obtain explicit confirmation immediately before archiving

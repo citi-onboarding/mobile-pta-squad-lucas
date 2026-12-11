@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                | Title                                              | Status      | Related ADRs |
 | ------------------------ | -------------------------------------------------- | ----------- | ------------ |
+| biometric-unlock         | Fingerprint unlock of the stored session           | in-progress | ADR-0006     |
 | redesign-sign-in         | Sign-in over a live 3D scene with the connection   | in-progress | ADR-0005     |
 | redesign-home            | Início in the frame with the 8-week revenue chart  | in-progress | —            |
 | app-dark-theme           | Dark theme in the signed-in app                    | in-progress | ADR-0004     |
