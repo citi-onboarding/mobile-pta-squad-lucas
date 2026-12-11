@@ -66,17 +66,17 @@ On the keyboard, the "E-mail" field's action key SHALL be "next" and choosing it
 
 ### Requirement: Connection into the home
 
-When a manager's sign-in is accepted, the app SHALL play a short connection on the scene before the home: the plug goes into the socket, a pulse runs along the cable to the bulb, the bulb lights, and a flash grows from the bulb until it covers the whole screen, header and tab bar included. The home SHALL be put in place under the flash at the moment it covers the screen, and the flash SHALL then fade away. The plug going in and the flash SHALL each give a short vibration on Android and iOS. The home MUST always be shown, no later than 1.4 seconds after the sign-in is accepted, even if the animation stops or a frame of it fails to draw. The home MUST NOT wait for the animation when the device cannot draw the scene (no 3D context available, or WebGL off in a browser) or asks for reduced motion: it SHALL be shown at once, with no flash. A refused sign-in MUST NOT play the connection.
+When a manager's sign-in is accepted, the app SHALL play a short connection on the scene before the home: the plug goes into the socket, a pulse runs along the cable to the bulb, the bulb lights, and a flash grows from the bulb until it covers the whole screen. The home SHALL be put in place under the flash at the moment it covers the screen, with its header and tab bar, and the flash SHALL then fade away above them. The plug going in and the flash SHALL each give a short vibration on Android and iOS. The home MUST always be shown, no later than 1.4 seconds after the sign-in is accepted, even if the animation stops or a frame of it fails to draw. The home MUST NOT wait for the animation when the device cannot draw the scene (no 3D context available, or WebGL off in a browser) or asks for reduced motion: it SHALL be shown at once, with no flash. A refused sign-in MUST NOT play the connection.
 
 #### Scenario: The connection plays before the home
 
 - **WHEN** a manager signs in with correct credentials on a device that draws the scene
 - **THEN** the home is not shown at the moment the sign-in is accepted, the plug-in vibration comes about 0.3 seconds later, the flash covers the screen after about 0.9 seconds and the home is shown then, under the flash
 
-#### Scenario: The flash covers the frame and then goes away
+#### Scenario: The flash covers the screen and then goes away
 
-- **WHEN** the connection reaches the flash
-- **THEN** a flash is shown above the home, header and tab bar included, and it is removed once it has faded
+- **WHEN** the connection reaches the bulb lighting
+- **THEN** a flash is shown over the form before the home appears, and it is removed once it has faded
 
 #### Scenario: A frame that fails to draw does not stop the connection
 
@@ -91,7 +91,7 @@ When a manager's sign-in is accepted, the app SHALL play a short connection on t
 #### Scenario: No 3D context
 
 - **WHEN** a manager signs in on a device that cannot draw the scene
-- **THEN** the home is shown at once, with no flash, and the sign-in form had worked the same as with the scene
+- **THEN** the home is shown at once, with no flash and no vibration, after a sign-in form that worked as it does with the scene
 
 #### Scenario: Reduced motion
 
