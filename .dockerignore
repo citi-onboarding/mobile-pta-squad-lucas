@@ -1,0 +1,11 @@
+.git
+.github
+.husky
+.expo
+coverage
+dist
+Dockerfile
+node_modules
+.pnpm-store
+.env*
+!.env.example

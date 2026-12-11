@@ -1,0 +1,37 @@
+# Rendered by the nginx image entrypoint (envsubst) into conf.d/default.conf.
+# Only variables defined in the environment are replaced, so nginx's own
+# $variables stay untouched.
+server {
+  listen 8080;
+  server_name _;
+
+  root /usr/share/nginx/html;
+  index index.html;
+
+  location = /health {
+    add_header Content-Type text/plain;
+    return 200 "ok\n";
+  }
+
+  # The API is served from this same origin, so the backend needs no CORS entry
+  # for this site. A variable in proxy_pass makes nginx resolve the upstream per
+  # request, so a redeployed API is found again.
+  location /api/ {
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    set $api_upstream ${API_UPSTREAM};
+    proxy_pass $api_upstream;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+  }
+
+  location /_expo/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+  }
+
+  # expo-router renders one HTML file per route (churn-risk.html, ...).
+  location / {
+    try_files $uri $uri.html $uri/ /index.html;
+  }
+}
