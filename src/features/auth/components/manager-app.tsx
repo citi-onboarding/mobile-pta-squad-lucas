@@ -67,6 +67,8 @@ export function ManagerApp({ renderSummary }: ManagerAppProps) {
   );
 }
 
+const noop = () => undefined;
+
 type ManagerScreensProps = Pick<ManagerAppProps, "renderSummary"> & {
   onArm: (point: ContactPoint) => void;
   onContact: () => void;
@@ -126,8 +128,8 @@ function ManagerScreens({
             ? {
                 name: state.status === "signedIn" ? state.user.name : "",
                 unlocking: true,
-                onUnlock: () => undefined,
-                onOtherAccount: () => undefined,
+                onUnlock: noop,
+                onOtherAccount: noop,
               }
             : undefined
         }

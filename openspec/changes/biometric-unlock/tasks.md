@@ -23,7 +23,7 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 
 ## 4. Refactor
 
-- [ ] 4.1 Simplify the session hook and the lock card without changing behavior, or record why none is needed; the same tests stay green
+- [x] 4.1 Simplify the session hook and the lock card without changing behavior, or record why none is needed; the same tests stay green
 
 ## 5. Consolidation
 

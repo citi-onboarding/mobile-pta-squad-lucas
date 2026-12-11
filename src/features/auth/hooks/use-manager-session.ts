@@ -47,6 +47,18 @@ async function canAskFingerprint() {
 /** What the server said about a stored session, not yet applied. */
 type Checked = { me: SessionUser } | { error: unknown };
 
+/** Whether the server refused the session: a `401`, or a role that is not manager. */
+function isRefused(outcome: Checked) {
+  return "error" in outcome
+    ? outcome.error instanceof HttpError && outcome.error.status === 401
+    : outcome.me.role !== "MANAGER";
+}
+
+/** The session of a signed-in state, as the lock keeps it. */
+function storedFrom(state: { credential: string; user: SessionUser }) {
+  return { credential: state.credential, user: state.user };
+}
+
 /** The session behind the lock screen, and the check running meanwhile. */
 type Pending = {
   stored: StoredSession;
@@ -198,11 +210,7 @@ export function useManagerSession() {
       // A session the server refuses never asks for the fingerprint.
       void result.then(async (outcome) => {
         if (pendingCheck.current !== pending) return;
-        const refused =
-          ("error" in outcome &&
-            outcome.error instanceof HttpError &&
-            outcome.error.status === 401) ||
-          ("me" in outcome && outcome.me.role !== "MANAGER");
+        const refused = isRefused(outcome);
         if (!refused) return;
         pendingCheck.current = null;
         await applyResult(stored, outcome, startedAt);
@@ -256,7 +264,7 @@ export function useManagerSession() {
       if (away === null || Date.now() - away < LOCK_AFTER_MS) return;
       const current = currentState.current;
       if (current.status !== "signedIn") return;
-      const stored = { credential: current.credential, user: current.user };
+      const stored = storedFrom(current);
       void canAskFingerprint().then((available) => {
         if (!available || currentState.current.status !== "signedIn") return;
         // Already verified: opening it needs only the fingerprint.
@@ -343,7 +351,7 @@ export function useManagerSession() {
     const current = currentState.current;
     if (current.status === "signedIn" && (await canAskFingerprint())) {
       if (currentState.current !== current) return;
-      const stored = { credential: current.credential, user: current.user };
+      const stored = storedFrom(current);
       // Already verified: opening it needs only the fingerprint.
       lock(stored, Promise.resolve({ me: stored.user }), false);
       return;
