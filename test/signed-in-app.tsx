@@ -59,6 +59,10 @@ export const SUMMARY = {
   churnRisk: { highCount: 1, mediumCount: 0 },
 };
 
+/** A past week of the revenue history under the home's chart. */
+export const WEEKLY_REVENUE = SUMMARY.revenue;
+const WEEKLY_REVENUE_URL = "http://api.test/api/v1/dashboard/weekly-revenue";
+
 type ContractKind = "EXPIRED" | "NOTICE_OVERDUE" | "NOTIFY_BY" | "ON_TRACK";
 
 /** A contract as `GET /api/v1/contracts` answers it (the portal's shape). */
@@ -113,18 +117,19 @@ const served = new WeakSet<object>();
  */
 export function serve(
   fetchMock: jest.Mock,
-  routes: Record<string, () => FakeResponse | Promise<FakeResponse>>,
+  routes: Record<string, (url: URL) => FakeResponse | Promise<FakeResponse>>,
 ) {
   served.add(fetchMock);
-  const defaults: Record<string, () => FakeResponse> = {
+  const defaults: Record<string, (url: URL) => FakeResponse> = {
     "/api/v1/contracts": () => contracts(),
     "/api/v1/dashboard/summary": () => jsonResponse(SUMMARY),
+    "/api/v1/dashboard/weekly-revenue": () => jsonResponse(WEEKLY_REVENUE),
   };
   fetchMock.mockImplementation(async (url: string) => {
-    const path = new URL(url).pathname;
-    const route = routes[path] ?? defaults[path];
+    const parsed = new URL(url);
+    const route = routes[parsed.pathname] ?? defaults[parsed.pathname];
     if (!route) throw new Error(`Unexpected request to ${url}`);
-    return route();
+    return route(parsed);
   });
 }
 
@@ -132,7 +137,7 @@ export function serve(
  * A test that queues answers on the fetch mock (`mockResolvedValueOnce`) has
  * no use for the contracts request of the Avisos tab or the summary request of
  * Início, and they must not take one of the queued answers: they get answered
- * on the side, an empty list and `SUMMARY`.
+ * on the side, an empty list, `SUMMARY` and an empty week for the history.
  */
 function answerContractsOnTheSide() {
   const current = globalThis.fetch as unknown as jest.Mock & {
@@ -145,10 +150,12 @@ function answerContractsOnTheSide() {
         ? Promise.resolve(contracts())
         : input === SUMMARY_URL && !served.has(current)
           ? Promise.resolve(jsonResponse(SUMMARY))
-          : (current as unknown as (i: string, n?: unknown) => unknown)(
-              input,
-              init,
-            ),
+          : input.startsWith(WEEKLY_REVENUE_URL) && !served.has(current)
+            ? Promise.resolve(jsonResponse(WEEKLY_REVENUE))
+            : (current as unknown as (i: string, n?: unknown) => unknown)(
+                input,
+                init,
+              ),
     { __sideAnswer: true },
   );
   globalThis.fetch = wrapper as unknown as typeof fetch;

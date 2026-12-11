@@ -1,464 +1,509 @@
-import { jsonResponse, mockFetch } from "@test/mocks/http";
+import { type FakeResponse, jsonResponse, mockFetch } from "@test/mocks/http";
+import { act, fireEvent, screen, within } from "@test/render";
 import {
-  act,
-  renderWithProviders,
-  screen,
-  userEvent,
-  waitFor,
-  within,
-} from "@test/render";
-import type { ReactElement } from "react";
-import { RefreshControl, type RefreshControlProps } from "react-native";
+  findTabBar,
+  me,
+  openApp,
+  profileButton,
+  seedSession,
+  serve,
+  signOutFromProfileCard,
+} from "@test/signed-in-app";
+import {
+  fireGestureHandler,
+  getByGestureTestId,
+} from "react-native-gesture-handler/jest-utils";
 
-import Index from "@/app/index";
-import { sessionStore } from "@/services/session";
-
-import { SummarySection } from "../index";
-import type { DashboardSummary } from "../types";
+import { announceSignedOut } from "@/services/session";
 
 const fetchMock = mockFetch();
-const TOKEN = "M".repeat(43);
 
-function buildSummary(
-  overrides: Partial<DashboardSummary> = {},
-): DashboardSummary {
+const SUMMARY_URL = "http://api.test/api/v1/dashboard/summary";
+const WEEK_URL = "http://api.test/api/v1/dashboard/weekly-revenue";
+const EXPIRED = "Sua sessão expirou. Entre novamente.";
+const LOAD_ERROR = "Não foi possível carregar os números da semana.";
+
+type Seller = { name: string; cents: number };
+
+function week(
+  weekStart: string,
+  totalCents: number,
+  changePct: number | null = null,
+  sellers: Seller[] = [],
+) {
+  const end = new Date(`${weekStart}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 6);
   return {
-    revenue: {
-      weekStart: "2026-11-16",
-      weekEnd: "2026-11-22",
-      totalCents: 38_561_400,
-      previousWeekCents: 51_621_700,
-      changePct: -25.3,
-      bySeller: [
-        {
-          sellerId: "seller-patricia",
-          sellerName: "Patrícia Lins",
-          revenueCents: 9_991_400,
-          sharePct: 25.91,
-        },
-        {
-          sellerId: "seller-juliana",
-          sellerName: "Juliana Freitas",
-          revenueCents: 9_896_600,
-          sharePct: 25.66,
-        },
-      ],
-    },
-    overdue: {
-      customerCount: 9,
-      totalOverdueCents: 7_023_300,
-    },
-    churnRisk: {
-      highCount: 3,
-      mediumCount: 4,
-    },
-    ...overrides,
+    weekStart,
+    weekEnd: end.toISOString().slice(0, 10),
+    totalCents,
+    previousWeekCents: 0,
+    changePct,
+    bySeller: sellers.map(({ name, cents }, i) => ({
+      sellerId: `seller-${i}`,
+      sellerName: name,
+      revenueCents: cents,
+      sharePct: 50,
+    })),
   };
 }
 
-describe("SummarySection", () => {
-  it("shows a labelled loading indicator while the initial summary loads", async () => {
-    fetchMock.mockReturnValueOnce(new Promise(() => undefined));
+const SELLERS: Seller[] = [
+  { name: "Patrícia Lins", cents: 9_991_400 },
+  { name: "Juliana Freitas", cents: 9_896_600 },
+];
 
-    await renderWithProviders(
-      <SummarySection credential={TOKEN} onUnauthorized={jest.fn()} />,
-    );
+function summary(
+  revenue = week("2026-11-16", 38_561_400, -25.3, SELLERS),
+  overdue = { customerCount: 9, totalOverdueCents: 7_023_300 },
+  churnRisk = { highCount: 3, mediumCount: 4 },
+) {
+  return { revenue, overdue, churnRisk };
+}
 
-    const indicator = screen.getByRole("progressbar");
-    expect(indicator).toHaveAccessibleName("Carregando resumo da semana…");
+type Answer = (url: URL) => FakeResponse | Promise<FakeResponse>;
+let summaryAnswer: Answer;
+let weekAnswer: Answer;
+
+const network: Answer = () => {
+  throw new TypeError("Network request failed");
+};
+
+function serveHome() {
+  serve(fetchMock, {
+    "/api/v1/auth/me": me,
+    "/api/v1/dashboard/summary": (url) => summaryAnswer(url),
+    "/api/v1/dashboard/weekly-revenue": (url) => weekAnswer(url),
+  });
+}
+
+async function openHome() {
+  await seedSession();
+  serveHome();
+  await openApp();
+  await findTabBar();
+}
+
+/** Opens the home and waits for the summary to be on screen. */
+async function openLoadedHome() {
+  await openHome();
+  await screen.findByText("Por vendedor");
+}
+
+const callsTo = (url: string) =>
+  fetchMock.mock.calls.filter(([called]) => String(called).startsWith(url));
+
+const refreshButton = () => screen.getByRole("button", { name: "Atualizar" });
+
+async function pressRefresh() {
+  await act(async () => {
+    fireEvent.press(refreshButton());
+  });
+}
+
+async function pullToRefresh() {
+  await act(async () => {
+    fireGestureHandler(getByGestureTestId("pull-refresh"), [
+      { translationY: 40 },
+      { translationY: 100 },
+    ]);
+  });
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(500);
+  });
+}
+
+async function chooseTab(name: string) {
+  await act(async () => {
+    fireEvent.press(await screen.findByRole("tab", { name }));
+  });
+}
+
+async function previousWeek() {
+  await act(async () => {
+    fireEvent.press(screen.getByRole("button", { name: "Semana anterior" }));
+  });
+}
+
+beforeEach(() => {
+  jest.useFakeTimers({ advanceTimers: true });
+  jest.setSystemTime(new Date(2026, 11, 9, 9, 0));
+  // Module-level session data (the tabs keep it while a session lasts) must not
+  // leak from one test into the next.
+  announceSignedOut();
+  summaryAnswer = () => jsonResponse(summary());
+  weekAnswer = (url) =>
+    jsonResponse(week(url.searchParams.get("weekStart") ?? "", 0));
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+describe("Início content", () => {
+  it("shows the revenue, its variation, the overdue and risk counts, the sellers and the time of the data", async () => {
+    await openLoadedHome();
+
+    expect(screen.getByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(screen.getByText("-25,3%")).toBeOnTheScreen();
+    expect(screen.getByText("vs semana anterior")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Em atraso: 9 clientes, R$ 70.233 vencidos"),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Em risco: 3 alto, 4 médio" }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Por vendedor")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Patrícia Lins: R$ 99.914")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Juliana Freitas: R$ 98.966"),
+    ).toBeOnTheScreen();
+    expect(screen.getByText("Atualizado às 09:00")).toBeOnTheScreen();
   });
 
-  it("displays weekly revenue in BRL, previous-week comparison, overdue, churn risk, sellers, and last updated time", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(buildSummary()));
+  it("requests the summary with the session credential", async () => {
+    await openLoadedHome();
 
-    await renderWithProviders(
-      <SummarySection credential={TOKEN} onUnauthorized={jest.fn()} />,
-    );
+    const [, init] = callsTo(SUMMARY_URL)[0];
+    expect(init.method).toBe("GET");
+    expect(init.headers.Authorization).toMatch(/^Bearer /);
+  });
 
-    await waitFor(() =>
-      expect(screen.queryByText(/R\$\s*385\.614,00/)).toBeOnTheScreen(),
-    );
-    expect(screen.queryByText("Faturamento da semana")).toBeOnTheScreen();
-    expect(screen.queryByText("-25,3% vs semana anterior")).toBeOnTheScreen();
-    expect(screen.queryByText("EM ATRASO")).toBeOnTheScreen();
-    expect(screen.queryByText("9")).toBeOnTheScreen();
-    expect(screen.queryByText(/R\$\s*70\.233,00 vencidos/)).toBeOnTheScreen();
-    expect(screen.queryByText("EM RISCO")).toBeOnTheScreen();
-    expect(screen.queryByText("3 alto")).toBeOnTheScreen();
-    expect(screen.queryByText("4 médio")).toBeOnTheScreen();
-    expect(screen.queryByText("Por vendedor")).toBeOnTheScreen();
-    expect(screen.queryByText("Patrícia Lins")).toBeOnTheScreen();
-    expect(screen.queryByText(/R\$\s*99\.914,00/)).toBeOnTheScreen();
-    expect(screen.queryByText("Juliana Freitas")).toBeOnTheScreen();
-    expect(screen.queryByText(/R\$\s*98\.966,00/)).toBeOnTheScreen();
-    expect(screen.queryByText(/atualizado às \d{2}:\d{2}/i)).toBeOnTheScreen();
+  it("says there is no baseline when the previous week had no revenue", async () => {
+    summaryAnswer = () =>
+      jsonResponse(summary(week("2026-11-16", 38_561_400, null)));
+    await openLoadedHome();
+
+    expect(screen.getByText("Sem base na semana anterior")).toBeOnTheScreen();
+    expect(screen.queryByText(/NaN/)).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Atualizar" }),
+      screen.getByText("Nenhum faturamento registrado nesta semana."),
     ).toBeOnTheScreen();
   });
 
-  it("shows a neutral baseline message when previous week revenue is zero (changePct is null)", async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse(
-        buildSummary({
-          revenue: {
-            weekStart: "2026-11-16",
-            weekEnd: "2026-11-22",
-            totalCents: 15_000_000,
-            previousWeekCents: 0,
-            changePct: null,
-            bySeller: [],
-          },
-        }),
-      ),
-    );
+  it("shows a rise with a plus sign", async () => {
+    summaryAnswer = () =>
+      jsonResponse(summary(week("2026-11-16", 38_561_400, 20, SELLERS)));
+    await openLoadedHome();
 
-    await renderWithProviders(
-      <SummarySection credential={TOKEN} onUnauthorized={jest.fn()} />,
-    );
+    expect(screen.getByText("+20,0%")).toBeOnTheScreen();
+    expect(screen.getByText("vs semana anterior")).toBeOnTheScreen();
+  });
 
-    await waitFor(() =>
-      expect(screen.queryByText(/R\$\s*150\.000,00/)).toBeOnTheScreen(),
-    );
-    expect(screen.queryByText("Sem base na semana anterior")).toBeOnTheScreen();
+  it("says the revenue is equal to the previous week's instead of a percentage", async () => {
+    summaryAnswer = () =>
+      jsonResponse(summary(week("2026-11-16", 38_561_400, 0, SELLERS)));
+    await openLoadedHome();
+
+    expect(screen.getByText("Igual à semana anterior")).toBeOnTheScreen();
+    expect(screen.queryByText("vs semana anterior")).toBeNull();
+  });
+
+  it("shows a labelled loading state while the first answer is pending", async () => {
+    summaryAnswer = () => new Promise<FakeResponse>(() => undefined);
+    await openHome();
+
     expect(
-      screen.queryByText("Nenhum faturamento registrado nesta semana."),
+      await screen.findByLabelText("Carregando os números da semana…"),
     ).toBeOnTheScreen();
+    expect(screen.queryByLabelText("R$ 385.614")).toBeNull();
   });
 
-  it("refetches from the portal API when the manager presses Atualizar", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(buildSummary()))
-      .mockResolvedValueOnce(
-        jsonResponse(
-          buildSummary({
-            revenue: {
-              weekStart: "2026-11-16",
-              weekEnd: "2026-11-22",
-              totalCents: 42_000_000,
-              previousWeekCents: 35_000_000,
-              changePct: 20,
-              bySeller: [
-                {
-                  sellerId: "seller-patricia",
-                  sellerName: "Patrícia Lins",
-                  revenueCents: 25_000_000,
-                  sharePct: 59.52,
-                },
-                {
-                  sellerId: "seller-juliana",
-                  sellerName: "Juliana Freitas",
-                  revenueCents: 17_000_000,
-                  sharePct: 40.48,
-                },
-              ],
-            },
-            overdue: { customerCount: 5, totalOverdueCents: 1_250_000 },
-            churnRisk: { highCount: 1, mediumCount: 2 },
-          }),
-        ),
-      );
+  it("shows the load error with a retry when the first load fails with nothing saved", async () => {
+    summaryAnswer = () => jsonResponse({ message: "boom" }, { status: 500 });
+    await openHome();
 
-    await renderWithProviders(
-      <SummarySection credential={TOKEN} onUnauthorized={jest.fn()} />,
-    );
+    expect(await screen.findByText(LOAD_ERROR)).toBeOnTheScreen();
 
-    await waitFor(() =>
-      expect(screen.queryByText(/R\$\s*385\.614,00/)).toBeOnTheScreen(),
-    );
-
-    await userEvent.press(screen.getByRole("button", { name: "Atualizar" }));
-
-    await waitFor(() =>
-      expect(screen.queryByText(/R\$\s*420\.000,00/)).toBeOnTheScreen(),
-    );
-    expect(screen.queryByText("+20,0% vs semana anterior")).toBeOnTheScreen();
-    expect(screen.queryByText("1 alto")).toBeOnTheScreen();
-    expect(screen.queryByText("2 médio")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[1][0]).toBe(
-      "http://api.test/api/v1/dashboard/summary",
-    );
-  });
-
-  it("keeps cached numbers and displays an offline warning banner with timestamp when refresh fails offline", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(buildSummary()))
-      .mockRejectedValueOnce(new TypeError("Network request failed"));
-
-    await renderWithProviders(
-      <SummarySection credential={TOKEN} onUnauthorized={jest.fn()} />,
-    );
-
-    await waitFor(() =>
-      expect(screen.queryByText(/R\$\s*385\.614,00/)).toBeOnTheScreen(),
-    );
-
-    await userEvent.press(screen.getByRole("button", { name: "Atualizar" }));
-
-    await waitFor(() =>
-      expect(
-        screen.queryByText(
-          /Sem conexão\. Exibindo dados salvos às \d{2}:\d{2}/,
-        ),
-      ).toBeOnTheScreen(),
-    );
-    expect(screen.queryByText(/R\$\s*385\.614,00/)).toBeOnTheScreen();
-  });
-
-  it("shows an error state with retry when initial load fails and no cache exists", async () => {
-    fetchMock
-      .mockRejectedValueOnce(new TypeError("Network request failed"))
-      .mockResolvedValueOnce(jsonResponse(buildSummary()));
-
-    await renderWithProviders(
-      <SummarySection credential={TOKEN} onUnauthorized={jest.fn()} />,
-    );
-
-    await waitFor(() =>
-      expect(
-        screen.queryByText("Não foi possível carregar os números da semana."),
-      ).toBeOnTheScreen(),
-    );
-
-    await userEvent.press(
-      screen.getByRole("button", { name: "Tentar novamente" }),
-    );
-
-    await waitFor(() =>
-      expect(screen.queryByText(/R\$\s*385\.614,00/)).toBeOnTheScreen(),
-    );
-  });
-
-  it("shows the load error instead of breaking when the summary body is outside the contract", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ revenue: null }));
-
-    await renderWithProviders(
-      <SummarySection credential={TOKEN} onUnauthorized={jest.fn()} />,
-    );
-
-    await waitFor(() =>
-      expect(
-        screen.queryByText("Não foi possível carregar os números da semana."),
-      ).toBeOnTheScreen(),
-    );
-  });
-
-  it("invokes onUnauthorized when the summary endpoint answers 401", async () => {
-    const onUnauthorized = jest.fn();
-    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
-
-    await renderWithProviders(
-      <SummarySection credential={TOKEN} onUnauthorized={onUnauthorized} />,
-    );
-
-    await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
-  });
-
-  it("disables the Atualizar button while a refresh request is in flight", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(buildSummary()))
-      .mockReturnValueOnce(new Promise(() => undefined));
-
-    await renderWithProviders(
-      <SummarySection credential={TOKEN} onUnauthorized={jest.fn()} />,
-    );
-
-    await waitFor(() =>
-      expect(screen.queryByText(/R\$\s*385\.614,00/)).toBeOnTheScreen(),
-    );
-
-    await userEvent.press(screen.getByRole("button", { name: "Atualizar" }));
-
-    const pendingButton = screen.getByRole("button", { name: "Atualizando…" });
-    expect(pendingButton).toBeDisabled();
-    await userEvent.press(pendingButton);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("signs out through ManagerApp when the summary endpoint returns 401", async () => {
-    await sessionStore.save({
-      credential: TOKEN,
-      user: {
-        id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-        name: "Fernanda Cavalcanti",
-        email: "fernanda@distrilux.com.br",
-        role: "MANAGER",
-        erpSellerName: null,
-      },
+    summaryAnswer = () => jsonResponse(summary());
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Tentar novamente" }));
     });
-    fetchMock
-      .mockResolvedValueOnce(
-        jsonResponse({
-          id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-          name: "Fernanda Cavalcanti",
-          email: "fernanda@distrilux.com.br",
-          role: "MANAGER",
-          erpSellerName: null,
-        }),
-      )
-      .mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
 
-    await renderWithProviders(<Index />);
+    expect(await screen.findByLabelText("R$ 385.614")).toBeOnTheScreen();
+  });
 
-    await waitFor(() =>
-      expect(
-        screen.queryByText("Sua sessão expirou. Entre novamente."),
-      ).toBeOnTheScreen(),
-    );
-    expect(screen.queryByLabelText("E-mail")).toBeOnTheScreen();
+  it("treats a body outside the contract as a failed load", async () => {
+    summaryAnswer = () => jsonResponse({ revenue: null });
+    await openHome();
+
+    expect(await screen.findByText(LOAD_ERROR)).toBeOnTheScreen();
+  });
+
+  it("goes back to the sign-in with the expiration notice when the summary answers 401", async () => {
+    summaryAnswer = () => jsonResponse({}, { status: 401 });
+    await seedSession();
+    serveHome();
+    await openApp();
+
+    expect(await screen.findByText(EXPIRED)).toBeOnTheScreen();
+    expect(screen.getByLabelText("E-mail")).toBeOnTheScreen();
   });
 });
 
-describe("Prototype refinements", () => {
-  const historicalWeek = {
-    weekStart: "2026-11-09",
-    weekEnd: "2026-11-15",
-    previousWeekStart: "2026-11-02",
-    previousWeekEnd: "2026-11-08",
-    isCurrentWeek: false,
-    totalCents: 24_000_000,
-    previousWeekCents: 20_000_000,
-    changePct: 20,
-    bySeller: [
-      {
-        sellerId: "seller-carla",
-        sellerName: "Carla Menezes",
-        revenueCents: 24_000_000,
-        sharePct: 100,
-      },
-    ],
-    byState: [],
-  };
-  const currentRevenue = /R\$\s*385\.614(?:,00)?/;
-  const historicalRevenue = /^R\$\s*240\.000(?:,00)?$/;
+describe("Início refresh", () => {
+  it("shows the new numbers and asks the portal again when Atualizar is pressed", async () => {
+    await openLoadedHome();
+    summaryAnswer = () =>
+      jsonResponse(
+        summary(week("2026-11-16", 42_000_000, 20, SELLERS), {
+          customerCount: 5,
+          totalOverdueCents: 1_250_000,
+        }),
+      );
 
-  async function renderManagerHome(summary = buildSummary()) {
-    const user = {
-      id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-      name: "Fernanda Cavalcanti",
-      email: "fernanda@distrilux.com.br",
-      role: "MANAGER" as const,
-      erpSellerName: null,
-    };
-    await sessionStore.save({ credential: TOKEN, user });
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(user))
-      .mockResolvedValueOnce(jsonResponse(summary));
+    await pressRefresh();
 
-    await renderWithProviders(<Index />);
-
-    await screen.findByText(currentRevenue);
-  }
-
-  it("shows real revenue and sellers for a selected past week and returns to the current week from the bottom bar", async () => {
-    await renderManagerHome();
-    fetchMock.mockResolvedValueOnce(jsonResponse(historicalWeek));
-
-    expect(
-      screen.queryByRole("button", { name: "Semana anterior" }),
-    ).toBeOnTheScreen();
-    await userEvent.press(
-      screen.getByRole("button", { name: "Semana anterior" }),
+    expect(await screen.findByLabelText("R$ 420.000")).toBeOnTheScreen();
+    expect(callsTo(SUMMARY_URL)).toHaveLength(2);
+    expect(callsTo(SUMMARY_URL)[1][0]).toBe(SUMMARY_URL);
+    expect(callsTo(SUMMARY_URL)[1][1].headers.Authorization).toMatch(
+      /^Bearer /,
     );
-
-    expect(await screen.findByText("Carla Menezes")).toBeOnTheScreen();
-    expect(screen.getAllByText(historicalRevenue)).toHaveLength(2);
-    expect(screen.getByText(/09\/11.*15\/11/)).toBeOnTheScreen();
-    expect(screen.getByText("+20,0% vs semana anterior")).toBeOnTheScreen();
-    expect(screen.getByText(/indicadores atuais/i)).toBeOnTheScreen();
-    expect(screen.getByText("3 alto")).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      "http://api.test/api/v1/dashboard/weekly-revenue?weekStart=2026-11-09",
-      expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: `Bearer ${TOKEN}` }),
-      }),
-    );
-
-    await userEvent.press(screen.getByRole("button", { name: "Início" }));
-
-    expect(await screen.findByText(currentRevenue)).toBeOnTheScreen();
-    expect(screen.queryByText("Carla Menezes")).not.toBeOnTheScreen();
   });
 
-  it("uses only the selected week's cached revenue when switching weeks offline", async () => {
-    await renderManagerHome();
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(historicalWeek))
-      .mockRejectedValue(new TypeError("Network request failed"));
+  it("marks the button busy and sends no second request while one is in flight", async () => {
+    await openLoadedHome();
+    summaryAnswer = () => new Promise<FakeResponse>(() => undefined);
+
+    await pressRefresh();
+    expect(
+      screen.getByRole("button", { name: "Atualizar", busy: true }),
+    ).toBeOnTheScreen();
+    await pressRefresh();
+
+    expect(callsTo(SUMMARY_URL)).toHaveLength(2);
+  });
+
+  it("keeps the data and says it could not update when the refresh fails with a server error", async () => {
+    await openLoadedHome();
+    summaryAnswer = () => jsonResponse({ message: "boom" }, { status: 500 });
+
+    await pressRefresh();
 
     expect(
-      screen.queryByRole("button", { name: "Semana anterior" }),
+      await screen.findByText(
+        "Não foi possível atualizar agora. Tente novamente.",
+      ),
     ).toBeOnTheScreen();
-    await userEvent.press(
-      screen.getByRole("button", { name: "Semana anterior" }),
-    );
-    expect(await screen.findByText("Carla Menezes")).toBeOnTheScreen();
+    expect(screen.getByLabelText("R$ 385.614")).toBeOnTheScreen();
+  });
 
-    await userEvent.press(
+  it("keeps the saved numbers and says when they are from when the network fails", async () => {
+    await openLoadedHome();
+    summaryAnswer = network;
+
+    await pressRefresh();
+
+    expect(
+      await screen.findByText("Sem conexão. Mostrando dados de 09:00"),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText("R$ 385.614")).toBeOnTheScreen();
+    // The notice already says when: the status line does not repeat it.
+    expect(screen.queryByText(/^Atualizado/)).toBeNull();
+  });
+
+  it("refreshes when the home is pulled down with the plug", async () => {
+    await openLoadedHome();
+    summaryAnswer = () =>
+      jsonResponse(summary(week("2026-11-16", 42_000_000, 20, SELLERS)));
+
+    await pullToRefresh();
+
+    expect(await screen.findByLabelText("R$ 420.000")).toBeOnTheScreen();
+    expect(callsTo(SUMMARY_URL)).toHaveLength(2);
+  });
+
+  it("has no system refresh control", async () => {
+    await openLoadedHome();
+
+    expect(
+      screen.getByTestId("home-scroll-content").props.refreshControl,
+    ).toBeUndefined();
+  });
+});
+
+describe("Início in the app frame", () => {
+  it("shows the title and the Início tab in the frame and no bar of its own", async () => {
+    await openLoadedHome();
+
+    expect(screen.getByRole("header", { name: "Início" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("tab", { name: "Início", selected: true }),
+    ).toBeOnTheScreen();
+    expect(profileButton()).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId("home-scroll-content")).queryByRole("button", {
+        name: "Sair",
+      }),
+    ).toBeNull();
+  });
+
+  it("signs out from the profile card", async () => {
+    await openLoadedHome();
+
+    await signOutFromProfileCard();
+
+    expect(await screen.findByLabelText("E-mail")).toBeOnTheScreen();
+    expect(screen.queryByLabelText("R$ 385.614")).toBeNull();
+  });
+
+  it("opens Risco from the risk card", async () => {
+    await openLoadedHome();
+
+    await act(async () => {
+      fireEvent.press(
+        screen.getByRole("button", { name: "Em risco: 3 alto, 4 médio" }),
+      );
+    });
+
+    expect(
+      await screen.findByRole("tab", { name: "Risco", selected: true }),
+    ).toBeOnTheScreen();
+  });
+
+  it("does not leave Início when the overdue card is pressed", async () => {
+    await openLoadedHome();
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/^Em atraso: 9 clientes/));
+    });
+
+    expect(
+      screen.getByRole("tab", { name: "Início", selected: true }),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe("Início weeks", () => {
+  const PAST = week("2026-11-09", 24_000_000, 20, [
+    { name: "Carla Menezes", cents: 24_000_000 },
+  ]);
+
+  beforeEach(() => {
+    weekAnswer = (url) =>
+      jsonResponse(
+        url.searchParams.get("weekStart") === "2026-11-09"
+          ? PAST
+          : week(url.searchParams.get("weekStart") ?? "", 0),
+      );
+  });
+
+  it("starts on the current week with the next arrow off", async () => {
+    await openLoadedHome();
+
+    expect(screen.getByText("16 a 22/11")).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: "Próxima semana" }),
+    ).toBeDisabled();
+    expect(
       screen.getByRole("button", { name: "Semana anterior" }),
-    );
+    ).toBeEnabled();
+  });
+
+  it("gives the arrows a touch target of 44 points", async () => {
+    await openLoadedHome();
+
+    for (const name of ["Semana anterior", "Próxima semana"]) {
+      const style = screen.getByRole("button", { name }).props.style;
+      const flat = Object.assign({}, ...[style].flat(3).filter(Boolean));
+      expect(flat.minHeight ?? flat.height).toBeGreaterThanOrEqual(44);
+      expect(flat.minWidth ?? flat.width).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  it("shows the real revenue and sellers of the previous week, with the current indicators line and the link back", async () => {
+    await openLoadedHome();
+
+    await previousWeek();
+
+    expect(await screen.findByLabelText("R$ 240.000")).toBeOnTheScreen();
+    expect(screen.getByText("09 a 15/11")).toBeOnTheScreen();
+    expect(screen.getByText("+20,0%")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Carla Menezes: R$ 240.000"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Patrícia Lins/)).toBeNull();
+    expect(screen.getByText("Indicadores atuais")).toBeOnTheScreen();
+    // The counts stay today's.
+    expect(
+      screen.getByRole("button", { name: "Em risco: 3 alto, 4 médio" }),
+    ).toBeOnTheScreen();
+    const requests = callsTo(WEEK_URL).map(([url]) => String(url));
+    expect(requests).toContain(`${WEEK_URL}?weekStart=2026-11-09`);
+  });
+
+  it("disables the arrows while the week loads", async () => {
+    await openLoadedHome();
+    weekAnswer = () => new Promise<FakeResponse>(() => undefined);
+
+    await previousWeek();
+
+    expect(
+      screen.getByRole("button", { name: "Semana anterior" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Próxima semana" }),
+    ).toBeDisabled();
+  });
+
+  it("returns to the current week from the Semana atual link, which then disappears", async () => {
+    await openLoadedHome();
+    await previousWeek();
+    await screen.findByLabelText("R$ 240.000");
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Semana atual" }));
+    });
+
+    expect(await screen.findByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Semana atual" })).toBeNull();
+    expect(screen.queryByText("Indicadores atuais")).toBeNull();
+  });
+
+  it("returns to the current week when the Início tab is pressed on a past week", async () => {
+    await openLoadedHome();
+    await previousWeek();
+    await screen.findByLabelText("R$ 240.000");
+
+    await chooseTab("Início");
+
+    expect(await screen.findByLabelText("R$ 385.614")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Semana atual" })).toBeNull();
+  });
+
+  it("returns to the current week when the manager comes back to Início from another tab", async () => {
+    await openLoadedHome();
+    await previousWeek();
+    await screen.findByLabelText("R$ 240.000");
+
+    await chooseTab("Risco");
+    await chooseTab("Início");
+
+    expect(await screen.findByLabelText("R$ 385.614")).toBeOnTheScreen();
+  });
+
+  it("offers a retry when a past week is unavailable offline and shows its saved copy once it is back", async () => {
+    await openLoadedHome();
+    await previousWeek();
+    await screen.findByLabelText("R$ 240.000");
+    weekAnswer = network;
+
+    await previousWeek();
+
     expect(
       await screen.findByRole("button", { name: "Tentar novamente" }),
     ).toBeOnTheScreen();
-    expect(screen.queryByText(currentRevenue)).not.toBeOnTheScreen();
-    expect(screen.queryAllByText(historicalRevenue)).toHaveLength(0);
+    expect(screen.queryByLabelText("R$ 385.614")).toBeNull();
+    expect(screen.queryByLabelText("R$ 240.000")).toBeNull();
 
-    await userEvent.press(
-      screen.getByRole("button", { name: "Próxima semana" }),
-    );
-    expect(await screen.findByText("Carla Menezes")).toBeOnTheScreen();
+    await act(async () => {
+      fireEvent.press(screen.getByRole("button", { name: "Próxima semana" }));
+    });
+
+    expect(await screen.findByLabelText("R$ 240.000")).toBeOnTheScreen();
     expect(
-      screen.getByText(/Sem conexão\. Exibindo dados salvos às \d{2}:\d{2}/),
+      screen.getByText("Sem conexão. Mostrando dados de 09:00"),
     ).toBeOnTheScreen();
-    expect(screen.queryByText(currentRevenue)).not.toBeOnTheScreen();
-  });
-
-  it("updates the portal summary when the native scroll control emits refresh", async () => {
-    const summary = buildSummary();
-    await renderManagerHome(summary);
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse(
-        buildSummary({
-          revenue: { ...summary.revenue, totalCents: 42_000_000 },
-        }),
-      ),
-    );
-
-    // React Native's Jest preset omits the refresh props on the native host.
-    const control = screen.getByTestId("home-scroll-content").props
-      .refreshControl as ReactElement<RefreshControlProps> | undefined;
-    expect(control?.type).toBe(RefreshControl);
-    await act(() => control?.props.onRefresh?.());
-
-    expect(await screen.findByText(/R\$\s*420\.000(?:,00)?/)).toBeOnTheScreen();
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      "http://api.test/api/v1/dashboard/summary",
-      expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: `Bearer ${TOKEN}` }),
-      }),
-    );
-  });
-
-  it("keeps the brand, greeting, avatar and navigation outside the scrolling content", async () => {
-    await renderManagerHome();
-
-    expect(
-      screen.queryByRole("image", { name: "DistriLux" }),
-    ).toBeOnTheScreen();
-    const scrollContent = within(screen.getByTestId("home-scroll-content"));
-    expect(scrollContent.getByText(currentRevenue)).toBeOnTheScreen();
-    expect(scrollContent.queryByText("Olá, Fernanda")).not.toBeOnTheScreen();
-    expect(screen.getByText("Olá, Fernanda")).toBeOnTheScreen();
-    expect(screen.getByText("FC")).toBeOnTheScreen();
-    expect(
-      screen.getByRole("button", { name: "Início", selected: true }),
-    ).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Risco" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Avisos" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Sair" })).toBeOnTheScreen();
-    expect(
-      scrollContent.queryByRole("button", { name: "Sair" }),
-    ).not.toBeOnTheScreen();
   });
 });
