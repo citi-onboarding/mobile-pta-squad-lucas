@@ -424,7 +424,7 @@ describe("Início weeks", () => {
       screen.getByLabelText("Carla Menezes: R$ 240.000"),
     ).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Patrícia Lins/)).toBeNull();
-    expect(screen.getByText("Indicadores atuais")).toBeOnTheScreen();
+    expect(screen.getByText(/Indicadores atuais/)).toBeOnTheScreen();
     // The counts stay today's.
     expect(
       screen.getByRole("button", { name: "Em risco: 3 alto, 4 médio" }),
@@ -458,7 +458,7 @@ describe("Início weeks", () => {
 
     expect(await screen.findByLabelText("R$ 385.614")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Semana atual" })).toBeNull();
-    expect(screen.queryByText("Indicadores atuais")).toBeNull();
+    expect(screen.queryByText(/Indicadores atuais/)).toBeNull();
   });
 
   it("returns to the current week when the Início tab is pressed on a past week", async () => {
@@ -484,6 +484,11 @@ describe("Início weeks", () => {
   });
 
   it("offers a retry when a past week is unavailable offline and shows its saved copy once it is back", async () => {
+    // The history leaves nothing saved for the other weeks.
+    weekAnswer = (url) =>
+      url.searchParams.get("weekStart") === "2026-11-09"
+        ? jsonResponse(PAST)
+        : jsonResponse({ message: "boom" }, { status: 500 });
     await openLoadedHome();
     await previousWeek();
     await screen.findByLabelText("R$ 240.000");

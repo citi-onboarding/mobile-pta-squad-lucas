@@ -198,12 +198,6 @@ export function useManagerSession() {
     [rejectSession],
   );
 
-  const expireSession = useCallback(async () => {
-    signOutCount.current += 1;
-    await endLocalSession();
-    setState({ status: "signedOut", notice: messages.expired });
-  }, []);
-
   const signOut = useCallback(async () => {
     if (signOutPending.current) return;
     signOutPending.current = true;
@@ -225,5 +219,5 @@ export function useManagerSession() {
   // The profile card asks, from the frame, and waits for this to finish.
   useEffect(() => onSignOutRequested(signOut), [signOut]);
 
-  return { state, signingIn, signIn, signOut, retry, expireSession };
+  return { state, signingIn, signIn, signOut, retry };
 }

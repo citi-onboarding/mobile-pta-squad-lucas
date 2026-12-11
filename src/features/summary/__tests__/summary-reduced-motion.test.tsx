@@ -30,16 +30,27 @@ const fetchMock = mockFetch();
 
 const TOTAL = { ...SUMMARY.revenue, totalCents: 38_561_400 };
 
+/**
+ * The summary answer is held until the device setting is in place, so that the
+ * home reads it when it first appears.
+ */
 async function openHome(reduced: boolean) {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await seedSession();
   serve(fetchMock, {
     "/api/v1/auth/me": me,
-    "/api/v1/dashboard/summary": () =>
-      jsonResponse({ ...SUMMARY, revenue: TOTAL }),
+    "/api/v1/dashboard/summary": async () => {
+      await held;
+      return jsonResponse({ ...SUMMARY, revenue: TOTAL });
+    },
   });
   await openApp();
   await act(async () => setReduced(reduced));
   await findTabBar();
+  await act(async () => release());
 }
 
 beforeEach(() => {

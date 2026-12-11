@@ -12,6 +12,9 @@ const paths = {
     "M12 17h.01",
   ],
   chevronRight: ["M9 18l6-6-6-6"],
+  chevronLeft: ["M15 18l-6-6 6-6"],
+  arrowDown: ["M12 5v14", "M19 12l-7 7-7-7"],
+  arrowUp: ["M12 19V5", "M5 12l7-7 7 7"],
   check: ["M20 6L9 17l-5-5"],
   clock: ["M12 6v6l4 2", "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z"],
   wifiOff: [

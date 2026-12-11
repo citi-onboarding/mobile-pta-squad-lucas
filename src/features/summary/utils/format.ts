@@ -56,3 +56,17 @@ export function formatWeekRange(weekStart: string, weekEnd: string): string {
     ? `${start} a ${end}/${endYear}`
     : `${start}/${startYear} a ${end}/${endYear}`;
 }
+
+/**
+ * A short week for the revenue card: `07 a 13/12` within a month,
+ * `30/11 a 06/12` across months, and the years only across a new year.
+ */
+export function formatShortWeekRange(weekStart: string, weekEnd: string) {
+  const [startYear, startMonth, startDay] = weekStart.split("-");
+  const [endYear, endMonth, endDay] = weekEnd.split("-");
+  const end = `${endDay}/${endMonth}`;
+  if (startYear !== endYear)
+    return `${startDay}/${startMonth}/${startYear} a ${end}/${endYear}`;
+  if (startMonth !== endMonth) return `${startDay}/${startMonth} a ${end}`;
+  return `${startDay} a ${end}`;
+}

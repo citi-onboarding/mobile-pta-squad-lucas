@@ -11,15 +11,12 @@ import { SignInForm } from "./sign-in-form";
 
 export type ManagerAppProps = {
   renderSummary?: (context: {
-    credential: string;
-    onUnauthorized: () => void;
     renderHome: (content: HomeContent) => ReactNode;
   }) => ReactNode;
 };
 
 export function ManagerApp({ renderSummary }: ManagerAppProps) {
-  const { state, signingIn, signIn, retry, expireSession } =
-    useManagerSession();
+  const { state, signingIn, signIn, retry } = useManagerSession();
 
   if (state.status === "checking") {
     return (
@@ -39,13 +36,7 @@ export function ManagerApp({ renderSummary }: ManagerAppProps) {
         {...content}
       />
     );
-    return renderSummary
-      ? renderSummary({
-          credential: state.credential,
-          onUnauthorized: expireSession,
-          renderHome,
-        })
-      : renderHome();
+    return renderSummary ? renderSummary({ renderHome }) : renderHome();
   }
 
   return (

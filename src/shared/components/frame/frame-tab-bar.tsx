@@ -15,7 +15,7 @@ import { colors } from "@/styles/tokens";
 
 import { Icon } from "../icon";
 import { useElevation, useThemeColors } from "../theme";
-import { type AppTab, tabIndex, tabs } from "./tabs";
+import { type AppTab, chooseHomeTab, tabIndex, tabs } from "./tabs";
 
 // The amber pill behind the chosen tab's icon.
 const PILL = { width: 56, height: 30, top: 8 };
@@ -114,6 +114,8 @@ export function FrameTabBar({ active }: { active: AppTab }) {
             accessibilityState={{ selected: on }}
             aria-selected={on}
             onPress={() => {
+              // Início also brings its own screen back to the current week.
+              if (tab.key === "home") chooseHomeTab();
               if (on) return;
               haptics.select();
               // Tabs: "back" returns to Início (backBehavior firstRoute).

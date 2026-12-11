@@ -34,3 +34,18 @@ export function resetTabs() {
   currentTab = 0;
   previousTab = 0;
 }
+
+const homeListeners = new Set<() => void>();
+
+/** The Início tab was chosen, whether or not it was already on screen. */
+export function chooseHomeTab() {
+  homeListeners.forEach((listener) => listener());
+}
+
+/** Subscribes to the choice of the Início tab; returns the function that unsubscribes. */
+export function onHomeTabChosen(listener: () => void) {
+  homeListeners.add(listener);
+  return () => {
+    homeListeners.delete(listener);
+  };
+}

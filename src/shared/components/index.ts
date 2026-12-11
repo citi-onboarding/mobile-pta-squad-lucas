@@ -4,6 +4,7 @@ export { RefreshButton } from "./refresh-button";
 export type { RefreshButtonProps } from "./refresh-button";
 export { AppFrame, AppShell, tabCrossFade } from "./app-shell";
 export type { AppTab } from "./app-shell";
+export { onHomeTabChosen } from "./frame/tabs";
 export { BottomSheet, SheetRow } from "./bottom-sheet";
 export { Icon } from "./icon";
 export type { IconName } from "./icon";
