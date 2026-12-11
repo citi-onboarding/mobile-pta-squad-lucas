@@ -458,6 +458,20 @@ export function buildScene(
   }
   const tailLength = tail.getLength();
 
+  /**
+   * Puts the pulse `reached` units along the cable and then the tail. The
+   * fractions are clamped: at the very end, rounding can put the position a
+   * hair past the curve, where three.js answers null instead of a point, and
+   * then the pulse keeps its last place.
+   */
+  function placePulse(reached: number, cableLength: number) {
+    const point =
+      reached < cableLength
+        ? cableCurve.getPointAt(clamp01(reached / cableLength))
+        : tail.getPointAt(clamp01((reached - cableLength) / tailLength));
+    if (point) pulse.position.copy(point);
+  }
+
   const backOfPlug = new T.Vector3();
   const lookAt = new T.Vector3();
   const offset = new T.Vector3();
@@ -520,15 +534,7 @@ export function buildScene(
     pulse.visible = t !== null && t >= MS.pulseFrom && t < MS.pulseTo + 40;
     const cableLength = cableCurve.getLength();
     const reached = clamp01(run) * (cableLength + tailLength);
-    if (pulse.visible) {
-      // Clamped: at the very end, rounding can put the position a hair past
-      // the curve, where three.js answers null instead of a point.
-      const point =
-        reached < cableLength
-          ? cableCurve.getPointAt(clamp01(reached / cableLength))
-          : tail.getPointAt(clamp01((reached - cableLength) / tailLength));
-      if (point) pulse.position.copy(point);
-    }
+    if (pulse.visible) placePulse(reached, cableLength);
     // The box's line lights up as the pulse goes through it.
     const boxPowered = t === null ? 0 : clamp01((reached - cableLength) / 0.4);
     bracket.light(Math.max(breathe, boxPowered));
