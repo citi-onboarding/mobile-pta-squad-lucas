@@ -375,7 +375,7 @@ export function buildScene(
   // the plug moves.
   const braid = braidTexture();
   const cableMaterial = new T.MeshStandardMaterial({
-    color: 0xffffff,
+    color: colors.scene.white,
     map: braid,
     bumpMap: braid,
     bumpScale: 0.7,

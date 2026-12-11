@@ -98,7 +98,7 @@ export function createLampModel({
   const cord = new T.Mesh(
     new T.CylinderGeometry(0.035, 0.035, cordLength, 10, 1, true),
     new T.MeshStandardMaterial({
-      color: 0xffffff,
+      color: colors.scene.white,
       map: cordBraid,
       bumpMap: cordBraid,
       bumpScale: 0.5,
@@ -348,7 +348,7 @@ export function createLampModel({
     depthWrite: false,
   });
   const shine = new T.MeshStandardMaterial({
-    color: 0x000000,
+    color: colors.scene.black,
     roughness: 0.06,
     metalness: 0,
     envMap,

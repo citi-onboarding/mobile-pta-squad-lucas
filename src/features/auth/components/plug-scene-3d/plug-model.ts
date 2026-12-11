@@ -400,9 +400,8 @@ function tintMetal<G extends T.BufferGeometry>(geometry: G) {
 
 // --- The painted light (the web's plug-light.ts) ---
 
-const srgb = (r: number, g: number, b: number) =>
-  new T.Color().setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace);
-const BLACK = new T.Color(0);
+const S = colors.scene;
+const BLACK = new T.Color(S.black);
 
 function paintedLight() {
   const positions: number[] = [];
@@ -465,13 +464,19 @@ function paintedLight() {
   const bands = (list: T.Color[]) =>
     list.map((color, i): [number, T.Color] => [i, color]);
   const bottom = bands([
-    srgb(112, 74, 22),
-    srgb(88, 52, 8),
-    srgb(58, 30, 0),
-    srgb(24, 12, 0),
+    new T.Color(S.heatNear),
+    new T.Color(S.heatMid),
+    new T.Color(S.heatFar),
+    new T.Color(S.heatEdge),
     BLACK,
   ]);
-  const top = bands([srgb(56, 42, 26), srgb(34, 24, 12), BLACK, BLACK, BLACK]);
+  const top = bands([
+    new T.Color(S.topNear),
+    new T.Color(S.topMid),
+    BLACK,
+    BLACK,
+    BLACK,
+  ]);
   const lowMarks: [number, number][] = [
     [-0.3, 0.35],
     [-0.9, 0.45],
@@ -516,7 +521,7 @@ function paintedLight() {
       const b = lip[(i + 1) % lip.length];
       const mid = a.inner.clone().add(b.inner).multiplyScalar(0.5);
       const lower = mid.y < 0 || mid.x > CHEVRON_X + 0.06;
-      const color = lower ? srgb(92, 58, 14) : srgb(36, 22, 4);
+      const color = lower ? new T.Color(S.lipLower) : new T.Color(S.lipUpper);
       quad(
         [a.inner, color],
         [b.inner, color],
