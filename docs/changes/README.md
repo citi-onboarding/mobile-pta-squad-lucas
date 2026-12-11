@@ -28,13 +28,20 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                | Title                              | Status      | Related ADRs |
-| ------------------------ | ---------------------------------- | ----------- | ------------ |
-| s3-03-app-home-numbers   | Manager home screen weekly summary | in-progress | —            |
-| s3-06-churn-risk         | Churn-risk list in the manager app | in-progress | —            |
-| s1-05-session-hardening  | Session end hardening              | in-progress | —            |
-| s1-05-offline-data       | Offline data                       | in-progress | —            |
-| s1-05-manager-app-access | Manager app access                 | in-progress | —            |
+| Change ID                | Title                                              | Status      | Related ADRs |
+| ------------------------ | -------------------------------------------------- | ----------- | ------------ |
+| biometric-unlock         | Fingerprint unlock of the stored session           | in-progress | ADR-0006     |
+| redesign-sign-in         | Sign-in over a live 3D scene with the connection   | in-progress | ADR-0005     |
+| redesign-home            | Início in the frame with the 8-week revenue chart  | in-progress | —            |
+| app-dark-theme           | Dark theme in the signed-in app                    | in-progress | ADR-0004     |
+| redesign-churn-risk      | Churn-risk band filter and customer detail         | in-progress | —            |
+| contract-alerts          | Contract alerts in the Avisos tab                  | in-progress | ADR-0003     |
+| redesign-app-frame       | Signed-in frame with tabs, header and profile card | in-progress | ADR-0002     |
+| s3-03-app-home-numbers   | Manager home screen weekly summary                 | in-progress | —            |
+| s3-06-churn-risk         | Churn-risk list in the manager app                 | in-progress | —            |
+| s1-05-session-hardening  | Session end hardening                              | in-progress | —            |
+| s1-05-offline-data       | Offline data                                       | in-progress | —            |
+| s1-05-manager-app-access | Manager app access                                 | in-progress | —            |
 
 <!--
 Add one row per change doc.

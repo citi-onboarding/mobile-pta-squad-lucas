@@ -1,6 +1,6 @@
-type Listener = () => void;
+import { createSignal } from "./signal";
 
-const listeners = new Set<Listener>();
+const rejected = createSignal();
 
 /**
  * Tells the session owner that the server rejected the credential (`401`) on a
@@ -8,13 +8,8 @@ const listeners = new Set<Listener>();
  * (R2); the auth feature decides what ending the session means.
  */
 export function reportSessionRejected(): void {
-  listeners.forEach((listener) => listener());
+  rejected.emit();
 }
 
 /** Subscribes to rejections; returns the function that unsubscribes. */
-export function onSessionRejected(listener: Listener): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export const onSessionRejected = rejected.subscribe;

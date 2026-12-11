@@ -1,21 +1,24 @@
 {
   "expo": {
-    "name": "DistriLux Gestor",
+    "name": "DistriLux",
     "slug": "distrilux-gestor",
     "scheme": "distriluxgestor",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "icon": "./assets/images/icon.png",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "br.org.citi.distrilux.gestor"
+      "bundleIdentifier": "br.org.citi.distrilux.gestor",
+      "infoPlist": {
+        "NSMotionUsageDescription": "A DistriLux usa o movimento do aparelho para dar profundidade à cena da tela de entrada."
+      }
     },
     "android": {
       "package": "br.org.citi.distrilux.gestor",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#0B1633"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -35,10 +38,23 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#F5F5F5"
+          "imageWidth": 220,
+          "backgroundColor": "#0B1633"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permitir que a DistriLux use o Face ID para desbloquear o app."
+        }
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

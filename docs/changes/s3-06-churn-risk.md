@@ -5,7 +5,7 @@ status: in-progress
 owners: [João]
 tags: [churn-risk, offline, navigation, auth, US-016]
 related_adrs: []
-openspec_change: openspec/changes/s3-06-churn-risk/
+openspec_change: openspec/changes/archive/2026-12-09-s3-06-churn-risk/
 ---
 
 # Churn-risk list in the manager app
@@ -65,10 +65,10 @@ Lets the sales manager open, from the home, the customers at high or medium chur
 
 ## Related artifacts
 
-- Proposal: `openspec/changes/s3-06-churn-risk/proposal.md`
-- Specs: `openspec/changes/s3-06-churn-risk/specs/churn-risk/spec.md`, `openspec/changes/s3-06-churn-risk/specs/auth/spec.md`
-- Design: `openspec/changes/s3-06-churn-risk/design.md`
-- Tasks: `openspec/changes/s3-06-churn-risk/tasks.md`
+- Proposal: `openspec/changes/archive/2026-12-09-s3-06-churn-risk/proposal.md`
+- Specs: `openspec/changes/archive/2026-12-09-s3-06-churn-risk/specs/churn-risk/spec.md`, `openspec/changes/archive/2026-12-09-s3-06-churn-risk/specs/auth/spec.md`
+- Design: `openspec/changes/archive/2026-12-09-s3-06-churn-risk/design.md`
+- Tasks: `openspec/changes/archive/2026-12-09-s3-06-churn-risk/tasks.md`
 - ADR: Not applicable. The change adds a route, a stack layout and an in-process session-rejected signal. The signal extends the boundary set by ADR-0001 (session concerns live in `src/services/session`) without changing it, is about twenty lines, and can be removed without touching any contract. The stack is expo-router's default navigator. No dependency, data contract, security invariant or infrastructure changed, and no trade-off remains open.
 
 ## Usage

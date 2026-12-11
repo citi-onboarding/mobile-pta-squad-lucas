@@ -1,9 +1,8 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
-import { renderWithProviders, screen, userEvent, waitFor } from "@test/render";
+import { act, screen, userEvent, waitFor } from "@test/render";
+import { openApp, signOutFromProfileCard } from "@test/signed-in-app";
 
 import { sessionStore, type SessionUserRole } from "@/services/session";
-
-import { ManagerApp } from "../index";
 
 const fetchMock = mockFetch();
 const secureStore = jest.requireMock("expo-secure-store") as {
@@ -31,7 +30,7 @@ async function seedSession() {
 }
 
 async function renderApp() {
-  await renderWithProviders(<ManagerApp />);
+  await openApp();
 }
 
 const NETWORK_MESSAGE =
@@ -41,9 +40,14 @@ const SERVER_MESSAGE =
 const NOTICE = "Não foi possível verificar sua sessão.";
 const REFUSED_MESSAGE = "Este app é exclusivo para a gerência.";
 
+// The greeting is in the frame header now (auth REMOVED "Home greeting";
+// app-frame "Frame header"); the real routes provide that frame.
 function expectHome(firstName = "Fernanda") {
   expect(screen.queryByText(`Olá, ${firstName}`)).toBeOnTheScreen();
-  expect(screen.queryByRole("button", { name: "Sair" })).toBeOnTheScreen();
+  // "Sair" lives on the profile card now; the avatar that opens it is the home.
+  expect(
+    screen.queryByRole("button", { name: /^Perfil de / }),
+  ).toBeOnTheScreen();
 }
 
 function expectSignInForm() {
@@ -54,6 +58,9 @@ function expectSignInForm() {
 function expectNoHome() {
   expect(screen.queryByText(/^Olá,/)).not.toBeOnTheScreen();
   expect(screen.queryByRole("button", { name: "Sair" })).not.toBeOnTheScreen();
+  expect(
+    screen.queryByRole("button", { name: /^Perfil de / }),
+  ).not.toBeOnTheScreen();
 }
 
 describe("Session restore", () => {
@@ -237,13 +244,16 @@ describe("Retry feedback", () => {
       .mockResolvedValueOnce(jsonResponse(null, { status: 204 }));
 
     await pressRetry();
-    await userEvent.press(screen.getByRole("button", { name: "Sair" }));
+    await signOutFromProfileCard();
     await waitFor(() =>
       expect(screen.queryByLabelText("E-mail")).toBeOnTheScreen(),
     );
 
     answer(jsonResponse(user()));
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    // The real routes run under fake timers (expo-router/testing-library).
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(800);
+    });
 
     expectSignInForm();
     expectNoHome();
@@ -285,7 +295,7 @@ describe("Sign-out", () => {
     await openHome();
     fetchMock.mockResolvedValueOnce(jsonResponse(null, { status: 204 }));
 
-    await userEvent.press(screen.getByRole("button", { name: "Sair" }));
+    await signOutFromProfileCard();
 
     await waitFor(expectSignInForm);
     const [url, init] = fetchMock.mock.calls[1];
@@ -299,7 +309,7 @@ describe("Sign-out", () => {
     await openHome();
     fetchMock.mockRejectedValueOnce(new TypeError("Network request failed"));
 
-    await userEvent.press(screen.getByRole("button", { name: "Sair" }));
+    await signOutFromProfileCard();
 
     await waitFor(expectSignInForm);
     expect(secureStore.__data.size).toBe(0);
@@ -315,7 +325,7 @@ describe("Sign-out", () => {
     await openHome();
     fetchMock.mockResolvedValueOnce(jsonResponse(null, { status: 204 }));
 
-    await userEvent.press(screen.getByRole("button", { name: "Sair" }));
+    await signOutFromProfileCard();
 
     await waitFor(expectSignInForm);
     expectNoHome();

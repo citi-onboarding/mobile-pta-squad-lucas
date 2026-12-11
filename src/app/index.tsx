@@ -6,12 +6,8 @@ import { SummarySection } from "@/features/summary";
 export default function Index() {
   return (
     <ManagerApp
-      renderSummary={({ credential, onUnauthorized, renderHome }) => (
-        <SummarySection
-          credential={credential}
-          onUnauthorized={onUnauthorized}
-          renderHome={renderHome}
-        />
+      renderSummary={({ renderHome }) => (
+        <SummarySection renderHome={renderHome} />
       )}
     />
   );

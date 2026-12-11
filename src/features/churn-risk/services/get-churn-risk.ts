@@ -1,7 +1,7 @@
 import { httpClient } from "@/services/http";
 import { fetchWithCache } from "@/shared/utils";
 
-import type { ChurnRiskItem, ChurnRiskList } from "../types";
+import type { ChurnRiskDetail, ChurnRiskItem, ChurnRiskList } from "../types";
 
 import { isChurnRiskList } from "./guards";
 
@@ -13,6 +13,31 @@ export class InvalidChurnRiskResponse extends Error {
 }
 
 const CACHE_KEY = "churn-risk";
+
+const text = (value: unknown) => (typeof value === "string" ? value : null);
+
+/**
+ * The extra facts, read leniently: a missing field or one of another type
+ * leaves that line out of the sheet, and never fails the list.
+ */
+function readDetail(raw: Record<string, unknown>): ChurnRiskDetail {
+  const contact = raw.contact as
+    | { contactedAt?: unknown; recordedBy?: { name?: unknown } | null }
+    | null
+    | undefined;
+  const at = text(contact?.contactedAt);
+  const by = text(contact?.recordedBy?.name);
+  return {
+    code: text(raw.customerCode),
+    segment: text(raw.segment),
+    revenue12mCents:
+      typeof raw.revenue12mCents === "number" &&
+      Number.isFinite(raw.revenue12mCents)
+        ? raw.revenue12mCents
+        : null,
+    contact: at && by ? { at, by } : null,
+  };
+}
 
 function pick(item: ChurnRiskItem): ChurnRiskItem {
   const {
@@ -32,6 +57,7 @@ function pick(item: ChurnRiskItem): ChurnRiskItem {
     mainReason,
     calculatedAt,
     lastPurchaseDate,
+    detail: readDetail(item as unknown as Record<string, unknown>),
   };
 }
 

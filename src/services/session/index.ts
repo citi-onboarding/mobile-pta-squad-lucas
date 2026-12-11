@@ -8,3 +8,21 @@ export type {
   StoredSession,
 } from "./types";
 export { onSessionRejected, reportSessionRejected } from "./session-rejected";
+export {
+  announceSignedOut,
+  onSignOutRequested,
+  onSignedOut,
+  requestSignOut,
+} from "./sign-out";
+export { announceSignedIn, onSignedIn } from "./signed-in";
+export {
+  getSessionGate,
+  onSessionGateChange,
+  setSessionGate,
+  type SessionGate,
+} from "./gate";
+export {
+  isPrivacyCoverUp,
+  onPrivacyCoverChange,
+  setPrivacyCover,
+} from "./privacy-cover";

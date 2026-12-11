@@ -192,15 +192,6 @@ While a check started by "Tentar novamente" is pending, the home SHALL stay, the
 - **WHEN** the manager chooses "Sair" while a check started by "Tentar novamente" is pending, and the server later accepts that check
 - **THEN** the sign-in form stays, the home is not shown again and no credential or identity is stored
 
-### Requirement: Home greeting
-
-The home SHALL greet the signed-in manager by the first word of the name returned by the server, as "Olá, <first name>", and SHALL offer a "Sair" button with an accessible role and label. Content MUST respect the device's safe areas.
-
-#### Scenario: Seed manager
-
-- **WHEN** Fernanda Cavalcanti signs in
-- **THEN** the home shows "Olá, Fernanda" and a "Sair" button
-
 ### Requirement: Sign-out
 
 Choosing "Sair" SHALL ask the server to end the session with the stored credential and SHALL always remove the stored credential and identity and show the sign-in form, whether the server confirms, rejects or cannot be reached. Going back after signing out MUST NOT reveal the home.
@@ -222,17 +213,27 @@ Choosing "Sair" SHALL ask the server to end the session with the stored credenti
 
 ### Requirement: Sign-out in progress
 
-From the moment "Sair" is chosen until the sign-in form is shown, the sign-out button SHALL read "Saindo…", every button of the home MUST be disabled, and no session check MUST be started. The home MUST NOT be shown again after the sign-in form, whatever answers arrive later.
+From the moment "Sair" is chosen on the profile card until the sign-in form is shown, the card SHALL stay open with the button reading "Saindo…" and disabled, a tap outside the card and the system back action MUST NOT close it, every button of the signed-in screens MUST be disabled, and no session check MUST be started. What the tabs show SHALL stay as it was until the sign-in form is shown; only then SHALL the previous session's data be forgotten. The signed-in screens MUST NOT be shown again after the sign-in form, whatever answers arrive later.
 
 #### Scenario: Server is slow to answer the sign-out
 
-- **WHEN** the manager chooses "Sair" and the server has not answered yet
-- **THEN** the button reads "Saindo…" and is disabled
+- **WHEN** the manager chooses "Sair" on the profile card and the server has not answered yet
+- **THEN** the card stays open and its button reads "Saindo…" and is disabled
+
+#### Scenario: Content stays while signing out
+
+- **WHEN** the manager is on "Risco" with the list shown, chooses "Sair" and the server has not answered yet
+- **THEN** the list rows are still shown, not the loading state
 
 #### Scenario: Retry during sign-out
 
-- **WHEN** the unverified notice is shown, the manager chooses "Sair" and presses "Tentar novamente" before the server answers
+- **WHEN** the unverified notice is shown, the manager chooses "Sair" and the server has not answered yet
 - **THEN** "Tentar novamente" is disabled, no session check is sent, and after the sign-out the sign-in form stays with nothing stored
+
+#### Scenario: Nothing of the previous session after signing in again
+
+- **WHEN** the manager signs out from "Risco" and signs in again
+- **THEN** the list of the previous session is not shown before the new answer arrives
 
 ### Requirement: Secure storage failures
 
@@ -276,3 +277,17 @@ The unverified-session notice SHALL be announced to assistive technologies when 
 
 - **WHEN** the home shows the unverified notice, including while a retry is pending
 - **THEN** the notice is inside a region that announces its changes politely and stays in place during the retry
+
+### Requirement: Session rejected by a data query
+
+While a manager is signed in, a portal data query answered with `401` SHALL end the local session with the same outcome as an expired session on reopening: the stored credential, the stored identity and every cached copy are removed, and the sign-in form shows "Sua sessão expirou. Entre novamente.". The server is not asked to end the session, since it already rejected it.
+
+#### Scenario: Data query rejected
+
+- **WHEN** a signed-in manager's data query is answered `401`
+- **THEN** no credential, identity or cached copy remains and the sign-in form shows "Sua sessão expirou. Entre novamente."
+
+#### Scenario: Rejection without a signed-in manager is ignored
+
+- **WHEN** a data query is answered `401` while the sign-in form is shown
+- **THEN** the sign-in form stays without the expired-session message

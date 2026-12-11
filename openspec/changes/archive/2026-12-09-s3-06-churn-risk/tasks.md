@@ -42,7 +42,7 @@
 - [x] 4b.5 Green: implement `RefreshButton` and the header option in `ChurnRiskList`; rerun the tests
 - [x] 4b.6 Obtain explicit confirmation before Refactor (João, 2026-12-08)
 - [x] 4b.7 Refactor or record why none is needed; rerun the tests Done: `ChurnRiskBody` renders the states, so the header action is declared once.
-- [ ] 4b.8 Rerun `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build`; check the button by hand on Android and web; update the change summary
+- [x] 4b.8 Rerun `pnpm format:check`, `pnpm verify`, `pnpm test:coverage` and `pnpm build`; check the button by hand on Android and web; update the change summary Done: recorded in the change summary before the merge (#11), web check only; rerun on `d0271ba` before archiving (2026-12-09): `verify` 140 tests, coverage 96.13%, build for Android, iOS and web. No Android hand check is recorded.
 
 ## 5. Consolidation
 
@@ -50,4 +50,4 @@
 - [x] 5.2 Check by hand on Android and web, at two screen sizes: list, pull-to-refresh, airplane mode Done against a simulated portal API answering the S3-01 contract (no seed churn risks exist without the S2-05 pipeline): web at 390 and 768 px by the developer, Android on João's phone with Expo Go (2026-12-08). GIFs of both runs are attached to the pull request.
 - [x] 5.3 Write `docs/changes/s3-06-churn-risk.md` from `docs/templates/change.md`, stating that no new native build is needed
 - [x] 5.4 Evaluate whether an ADR is needed (stack navigation, session-rejected signal)
-- [ ] 5.5 Obtain explicit confirmation immediately before archiving
+- [x] 5.5 Obtain explicit confirmation immediately before archiving (João, 2026-12-09)

@@ -3,6 +3,7 @@ import {
   Barlow_400Regular,
   Barlow_500Medium,
   Barlow_600SemiBold,
+  Barlow_700Bold,
   useFonts,
 } from "@expo-google-fonts/barlow";
 import * as SplashScreen from "expo-splash-screen";
@@ -15,6 +16,7 @@ import {
   initialWindowMetrics,
 } from "react-native-safe-area-context";
 
+import { ThemeProvider, ThemeScope } from "@/shared/components";
 import { colors } from "@/styles/tokens";
 
 /**
@@ -45,6 +47,7 @@ export function AppProviders({
     Barlow_400Regular,
     Barlow_500Medium,
     Barlow_600SemiBold,
+    Barlow_700Bold,
   });
 
   useEffect(() => {
@@ -70,7 +73,9 @@ export function AppProviders({
         <SafeAreaView className="flex-1" edges={["top", "bottom"]}>.
       */}
       <SafeAreaProvider initialMetrics={initialMetrics}>
-        {children}
+        <ThemeProvider>
+          <ThemeScope className="flex-1">{children}</ThemeScope>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

@@ -1,10 +1,11 @@
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, cleanup, fireEvent, screen, within } from "@test/render";
 import { renderRouterWithProviders } from "@test/render-router";
-import { Stack } from "expo-router";
+import { Tabs } from "expo-router";
 import { Text } from "react-native";
 
-import { sessionStore } from "@/services/session";
+import { announceSignedOut, sessionStore } from "@/services/session";
+import { AppFrame } from "@/shared/components";
 
 import { ChurnRiskList } from "../index";
 
@@ -80,7 +81,15 @@ function goOffline() {
 async function openList() {
   const result = await renderRouterWithProviders(
     {
-      _layout: () => <Stack />,
+      _layout: () => (
+        <AppFrame>
+          <Tabs
+            tabBar={() => null}
+            backBehavior="firstRoute"
+            screenOptions={{ headerShown: false }}
+          />
+        </AppFrame>
+      ),
       index: () => <Text>Início</Text>,
       "churn-risk": ChurnRiskList,
     },
@@ -130,6 +139,8 @@ async function fetchOnceAt(time: Date, body: unknown = FIRST_LIST) {
   await openList();
   await rows();
   await cleanup();
+  // A new launch: the list kept in memory is gone, the stored copy stays.
+  announceSignedOut();
 }
 
 function liveRegionAround(
@@ -145,6 +156,9 @@ function liveRegionAround(
 
 beforeEach(async () => {
   jest.useFakeTimers({ advanceTimers: true });
+  // The last list of a session is kept per query while the session lasts; a new
+  // test starts a new session.
+  announceSignedOut();
   jest.setSystemTime(new Date(2026, 11, 8, 9, 0));
   await sessionStore.save({
     credential: CREDENTIAL,
@@ -339,7 +353,7 @@ describe("Refreshing the list", () => {
     );
   });
 
-  it("keeps the rows and shows the reason when a refresh gets a server error", async () => {
+  it("keeps the rows and shows the reason with their fetch time when a refresh gets a server error", async () => {
     answer(FIRST_LIST);
     await openList();
     await rows();
@@ -347,7 +361,11 @@ describe("Refreshing the list", () => {
     answer({ title: "Internal Server Error" }, 500);
     await pullToRefresh();
 
-    expect(await screen.findByText(SERVER_MESSAGE)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        `${SERVER_MESSAGE} Mostrando dados de 08/12/2026 às 09:00`,
+      ),
+    ).toBeOnTheScreen();
     expect(screen.getByText("Elétrica Boa Viagem")).toBeOnTheScreen();
     expect(screen.getAllByTestId("churn-risk-row")).toHaveLength(2);
   });
@@ -406,7 +424,7 @@ describe("Refreshing the list", () => {
 });
 
 describe("Churn-risk list without connectivity", () => {
-  it("shows the last list with its fetch time when fetched today", async () => {
+  it("shows the last list with its fetch date and time when fetched today", async () => {
     await fetchOnceAt(new Date(2026, 11, 8, 14, 32));
     jest.setSystemTime(new Date(2026, 11, 8, 16, 0));
     goOffline();
@@ -414,11 +432,13 @@ describe("Churn-risk list without connectivity", () => {
 
     expect(await rows()).toHaveLength(2);
     expect(
-      screen.getByText("Sem conexão. Mostrando dados de 14:32"),
+      screen.getByText(
+        "Não foi possível atualizar agora. Mostrando dados de 08/12/2026 às 14:32",
+      ),
     ).toBeOnTheScreen();
   });
 
-  it("adds the day to the fetch time when fetched on an earlier day", async () => {
+  it("shows the full date of a list fetched on an earlier day", async () => {
     await fetchOnceAt(new Date(2026, 11, 7, 18, 5));
     jest.setSystemTime(new Date(2026, 11, 8, 9, 0));
     goOffline();
@@ -426,7 +446,9 @@ describe("Churn-risk list without connectivity", () => {
 
     expect(await rows()).toHaveLength(2);
     expect(
-      screen.getByText("Sem conexão. Mostrando dados de 07/12 às 18:05"),
+      screen.getByText(
+        "Não foi possível atualizar agora. Mostrando dados de 07/12/2026 às 18:05",
+      ),
     ).toBeOnTheScreen();
   });
 
@@ -438,7 +460,9 @@ describe("Churn-risk list without connectivity", () => {
 
     expect(
       liveRegionAround(
-        screen.getByText("Sem conexão. Mostrando dados de 14:32"),
+        screen.getByText(
+          "Não foi possível atualizar agora. Mostrando dados de 08/12/2026 às 14:32",
+        ),
       ),
     ).toBe("polite");
   });
@@ -454,7 +478,9 @@ describe("Churn-risk list without connectivity", () => {
     await pullToRefresh();
 
     expect(
-      await screen.findByText("Sem conexão. Mostrando dados de 14:32"),
+      await screen.findByText(
+        "Não foi possível atualizar agora. Mostrando dados de 08/12/2026 às 14:32",
+      ),
     ).toBeOnTheScreen();
     expect(screen.getAllByTestId("churn-risk-row")).toHaveLength(2);
   });
@@ -473,12 +499,14 @@ describe("Churn-risk list without connectivity", () => {
     await fetchOnceAt(new Date(2026, 11, 8, 14, 32));
     goOffline();
     await openList();
-    await screen.findByText("Sem conexão. Mostrando dados de 14:32");
+    await screen.findByText(
+      "Não foi possível atualizar agora. Mostrando dados de 08/12/2026 às 14:32",
+    );
 
     answer(SECOND_LIST);
     await pullToRefresh();
 
     expect(await screen.findByText("Iluminação Recife")).toBeOnTheScreen();
-    expect(screen.queryByText(/^Sem conexão/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Mostrando dados de/)).not.toBeOnTheScreen();
   });
 });
