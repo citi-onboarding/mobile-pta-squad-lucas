@@ -8,11 +8,15 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 - [x] 1.4 Run `pnpm exec openspec validate biometric-unlock --strict`
 - [x] 1.5 Obtain approval of the planning artifacts (João, 2026-12-11, by delegation)
 
+- [x] 1.6 Fold the security review into the plan (2026-12-11): the gate for every tab, Início not lazy, the generation counter and the hint on "Sair" (`proposal.md`, `design.md`, the delta's two new requirements)
+
 ## 2. Red
 
 - [x] 2.1 Developer writes the tests through the real routes for every scenario of the delta: the switch (offer, web, on, cancel, failure, off, the choice kept, the icon in both themes), the lock screen (content, accepted, cancelled, failed, the phone's PIN, refused, a fingerprint after a refusal, role changed, server unreachable, no ready reader, unlock off), the lock after the background, "Sair" and "Entrar com outra conta", the connection from the lock screen and the Face ID text
 - [x] 2.2 Run the narrowest commands against the code without the unlock and confirm every new test fails on its assertion
 - [x] 2.3 Obtain confirmation before Green (João, by delegation)
+
+- [ ] 2.4 Red for the gate (`session-gate.test.tsx`): a lock from Risco, a cold link into Risco, a retry pending across "Sair" and the hint on "Sair"; every one fails on its assertion against `cab1aa0`
 
 ## 3. Green
 
@@ -20,6 +24,8 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 - [x] 3.2 Remove the preview's debug logs from the session hook
 - [x] 3.3 Rerun the tests of this change and the full suite
 - [x] 3.4 Obtain confirmation before Refactor (João, by delegation)
+
+- [ ] 3.5 Publish the gate from the session hook, make the frame obey it, make Início not lazy, bump the generation on every lock and add the hint on "Sair"; the new tests and the full suite pass
 
 ## 4. Refactor
 

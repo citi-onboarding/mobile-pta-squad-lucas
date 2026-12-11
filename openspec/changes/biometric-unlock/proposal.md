@@ -9,6 +9,8 @@ The manager app keeps the session on the device, so anyone who picks up an unloc
 - The server checks the stored session behind the lock. A refused session (401, or a role that is no longer manager) goes straight to the sign-in with the notice, and a fingerprint accepted afterwards opens nothing. If the server cannot be reached, the fingerprint opens the home with the "Não foi possível verificar sua sessão." notice, as a restore without the lock does.
 - With the switch on, coming back from the background after 30 seconds or more locks the app again; before 30 seconds it does not.
 - With the switch on, "Sair" on the profile card **locks** instead of signing out: the session stays on the phone and on the server, and the lock screen appears without opening the reader at once. "Entrar com outra conta" is the full sign-out (server and phone) and shows the whole sign-in form. With the switch off, "Sair" is the full sign-out, as before.
+- The lock covers every tab. The session owner publishes a gate (open only while the session is confirmed); with it closed no tab shows content and the frame is hidden, and the app goes to Início, where the lock screen or the sign-in is. This fixes three gaps found in review: the 30-second lock did not cover Risco and Avisos, a cold link into Risco skipped the lock, and a check started before "Sair" could reopen the locked session. The destination of a link is not restored after the fingerprint.
+- With the switch on, "Sair" carries an accessibility hint saying that the app stays locked and opens with the fingerprint.
 - No password, e-mail or token is ever read from or written for the fingerprint: it only gates what the app shows. Decision recorded as ADR-0006.
 - New native dependency `expo-local-authentication` with its config plugin: the iOS Face ID usage text `NSFaceIDUsageDescription` in Portuguese, and the Android `USE_BIOMETRIC` and `USE_FINGERPRINT` permissions the plugin declares. **This needs a new native build** and cannot ship as a JavaScript-only update.
 - The preview's debug logs ("[prévia] digital: …") are removed.
@@ -25,8 +27,8 @@ None.
 
 ## Impact
 
-- Navigation: none. The lock screen is the sign-in screen with another card; the home is reached after it as after any sign-in.
-- Code: `src/features/auth` (session hook, manager screen, sign-in card, messages), `src/services/biometrics` (new), `src/services/storage` (the device preference), `src/shared/components` (the switch row, the shared switch track, the `fingerprint` icon, the profile card), `test/setup.ts` (a fake for the reader), `app.json`, `package.json` and `pnpm-lock.yaml`.
+- Navigation: the route of Início is no longer lazy (a link into another tab must mount the session owner), and the frame sends the app to Início while the gate is closed. The lock screen is the sign-in screen with another card; the home is reached after it as after any sign-in.
+- Code: `src/services/session` (the gate), `src/app/_layout.tsx` (Início not lazy), `src/shared/components` (the frame obeys the gate; the hint on "Sair"), `src/features/auth` (session hook, manager screen, sign-in card, messages), `src/services/biometrics` (new), `src/services/storage` (the device preference), `src/shared/components` (the switch row, the shared switch track, the `fingerprint` icon, the profile card), `test/setup.ts` (a fake for the reader), `app.json`, `package.json` and `pnpm-lock.yaml`.
 - API: none. The checks use the same `/auth/me` and `/auth/logout` calls as before; a locked "Sair" sends no request.
 - Dependencies and native build: `expo-local-authentication` 57.0.3, pinned and installed with the Expo SDK matrix; `app.json` gains the plugin with the Face ID text. **New native build required.**
 - Permissions: iOS asks the user for Face ID the first time the reader is used, with the Portuguese text in `app.json`; Android's `USE_BIOMETRIC` and `USE_FINGERPRINT` are install-time permissions with no prompt text of their own (the system sheet is the prompt).
@@ -44,4 +46,5 @@ None.
 - Choosing the lock delay: it is fixed at 30 seconds.
 - Encrypting the stored credential with the fingerprint (`requireAuthentication` on the secure store).
 - A lock on web.
+- Restoring the route of a link after the fingerprint: the home (Início) is always shown.
 - Locking sellers or other roles: the app is for the manager only.

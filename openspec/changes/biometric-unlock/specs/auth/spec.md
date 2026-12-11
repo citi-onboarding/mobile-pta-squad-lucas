@@ -246,3 +246,46 @@ The iOS build MUST declare, in Portuguese, why the app uses Face ID: "Permitir q
 
 - **WHEN** the app's configuration is read for the iOS build
 - **THEN** the Face ID usage description is the text above
+
+### Requirement: The lock covers every tab
+
+While the session is not confirmed (the check is pending, the lock screen is up or nobody is signed in), the app SHALL show the content of no tab and SHALL NOT show the frame (header and tab bar); it SHALL go to the Início route, where the lock screen or the sign-in is. This holds whichever tab was open when the lock came (after the background or after "Sair") and whichever route the app was opened on (a link into Risco or Avisos). The app MUST NOT restore the route a link asked for after the owner is confirmed: it shows Início. A check of the session that started before the lock came MUST be ignored when it answers, so that it never opens the session again without the fingerprint.
+
+#### Scenario: A lock that comes while Risco is open
+
+- **WHEN** the manager is on Risco with the unlock on and the app returns after 60 seconds in the background
+- **THEN** the lock screen is shown and the reader opens by itself, and the list, the header and the tab bar are not shown
+
+#### Scenario: The fingerprint after a lock from another tab
+
+- **WHEN** the lock screen was shown from Risco and the reader accepts
+- **THEN** the home is shown with the frame, for the same session
+
+#### Scenario: A link into Risco meets the lock
+
+- **WHEN** the app opens on the route of Risco with a stored session, the unlock on and a ready reader
+- **THEN** the lock screen is shown and the reader opens by itself, and the list, the header and the tab bar are not shown
+
+#### Scenario: A link into Risco, then the fingerprint
+
+- **WHEN** the app opened on the route of Risco is locked and the reader accepts
+- **THEN** the home (Início) is shown, not Risco
+
+#### Scenario: A pending retry answers after "Sair" locked the app
+
+- **WHEN** the notice "Não foi possível verificar sua sessão." is shown, the manager chooses "Tentar novamente" and then "Sair" with the unlock on, and the server accepts the pending check afterwards
+- **THEN** the lock screen stays and the home is not shown until the fingerprint is accepted
+
+### Requirement: "Sair" announces the lock
+
+While the fingerprint unlock is on and the reader is ready, "Sair" on the profile card SHALL carry an accessibility hint saying that the app stays locked and opens with the fingerprint. With the unlock off, or with no ready reader, it MUST carry no such hint.
+
+#### Scenario: Hint with the unlock on
+
+- **WHEN** the profile card is opened with the unlock on and a ready reader
+- **THEN** "Sair" has a hint saying that the app stays locked and opens with the fingerprint
+
+#### Scenario: No hint with the unlock off
+
+- **WHEN** the profile card is opened with the unlock off
+- **THEN** "Sair" has no hint
