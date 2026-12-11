@@ -210,14 +210,13 @@ function ContractCard({
       </View>
       <View className="flex-1 gap-0.5">
         <View className="flex-row items-center justify-between gap-2">
-          <Text
-            className="flex-1 font-bold text-headline text-ink"
-            numberOfLines={1}
-          >
-            {messages.contract(alert.number)}
+          {/* The number alone, never cut: it is what tells the contracts
+              apart; the icon already says it is a contract. */}
+          <Text className="flex-1 font-bold text-headline tabular-nums text-ink">
+            {alert.number}
           </Text>
           <Text
-            className={`font-semibold text-caption tabular-nums ${style.text}`}
+            className={`shrink-0 font-semibold text-caption tabular-nums ${style.text}`}
           >
             {relative}
           </Text>
