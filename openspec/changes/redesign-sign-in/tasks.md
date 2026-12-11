@@ -16,10 +16,10 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 
 ## 3. Green
 
-- [ ] 3.1 Bring in the scene, the connection flash, the sign-in card, the overlay, the status icons and the page shell, with the dependencies and the `app.json` usage text
-- [ ] 3.2 Remove the preview's logs and measurement code from the scene; skip the early build when a session is stored
-- [ ] 3.3 Rerun the tests of this change and the full suite
-- [ ] 3.4 Obtain confirmation before Refactor (João, by delegation)
+- [x] 3.1 Bring in the scene, the connection flash, the sign-in card, the overlay, the status icons and the page shell, with the dependencies and the `app.json` usage text
+- [x] 3.2 Remove the preview's logs and measurement code from the scene; skip the early build when a session is stored
+- [x] 3.3 Rerun the tests of this change and the full suite
+- [x] 3.4 Obtain confirmation before Refactor (João, by delegation)
 
 ## 4. Refactor
 

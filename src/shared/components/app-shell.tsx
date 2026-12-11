@@ -4,12 +4,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { Animated, Easing, Platform, View } from "react-native";
+import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
 
-import { setSystemButtons } from "@/services/system-bars";
+import { setStatusIcons, setSystemButtons } from "@/services/system-bars";
 import {
   duration,
   easing,
@@ -21,6 +22,7 @@ import {
   ANYONE,
   FrameContext,
   type FrameProps,
+  OverlayContext,
   type Publish,
 } from "./frame/context";
 import { FrameHeader } from "./frame/frame-header";
@@ -107,6 +109,8 @@ function FrameBody({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const [overlay, setOverlay] = useState<ReactNode>(null);
+
   const on = frame !== null;
   const { theme } = useTheme();
   // The Android system buttons follow what is behind them: the theme's tab
@@ -114,50 +118,79 @@ function FrameBody({ children }: { children: ReactNode }) {
   useEffect(() => {
     setSystemButtons(on ? theme : "light");
   }, [on, theme]);
-  // Header and bar fade in when the frame appears.
-  const appear = useChangeProgress(on ? "on" : "off", duration.frame);
+  // The clock and battery sit over navy everywhere: light icons.
+  useEffect(() => {
+    setStatusIcons();
+  }, [on, theme]);
+  // Header and bar fade in when the frame appears; under the sign-in flash
+  // they are in place at once, and the flash fading out reveals them.
+  const appear = useChangeProgress(
+    on ? "on" : "off",
+    overlay ? 0 : duration.frame,
+  );
 
   return (
     <FrameContext.Provider value={publish}>
-      {/* The chosen theme applies to the signed-in screens; the sign-in and
+      <OverlayContext.Provider value={setOverlay}>
+        {/* The chosen theme applies to the signed-in screens; the sign-in and
           the session check stay light. */}
-      <ThemeScope
-        theme={on ? undefined : "light"}
-        fade={on}
-        className="flex-1 bg-frame"
-      >
-        {/* Signed in, the app is a phone-wide column: on a tablet or the
+        <ThemeScope
+          theme={on ? undefined : "light"}
+          fade={on}
+          className="flex-1 bg-frame"
+        >
+          {/* Signed in, the app is a phone-wide column: on a tablet or the
               web it stays centered instead of stretching. Always mounted, so
               the navigator never remounts. */}
-        <View style={on ? column : fill}>
-          {frame ? (
-            <Animated.View style={{ opacity: appear }}>
-              <FrameHeader
-                title={frame.props.title}
-                active={frame.props.active}
-                action={frame.props.action}
-              />
-            </Animated.View>
-          ) : null}
-          {/* The same View in both states, so the navigator never remounts. */}
-          <View
-            className={
-              on
-                ? "-mt-1 flex-1 overflow-hidden rounded-t-sheet bg-background"
-                : "flex-1"
-            }
-          >
-            {children}
+          <View style={on ? column : fill}>
+            {frame ? (
+              <Animated.View style={{ opacity: appear }}>
+                <FrameHeader
+                  title={frame.props.title}
+                  active={frame.props.active}
+                  action={frame.props.action}
+                />
+              </Animated.View>
+            ) : null}
+            {/* The same View in both states, so the navigator never remounts. */}
+            <View
+              className={
+                on
+                  ? "-mt-1 flex-1 overflow-hidden rounded-t-sheet bg-background"
+                  : "flex-1"
+              }
+            >
+              {children}
+            </View>
+            {frame ? (
+              <Animated.View style={{ opacity: appear }}>
+                <FrameTabBar active={frame.props.active} />
+              </Animated.View>
+            ) : null}
           </View>
-          {frame ? (
-            <Animated.View style={{ opacity: appear }}>
-              <FrameTabBar active={frame.props.active} />
-            </Animated.View>
+          {overlay ? (
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              {overlay}
+            </View>
           ) : null}
-        </View>
-      </ThemeScope>
+        </ThemeScope>
+      </OverlayContext.Provider>
     </FrameContext.Provider>
   );
+}
+
+/**
+ * Shows its children above the whole frame, header and tab bar included, in
+ * window coordinates: the sign-in flash covers the screen while the frame
+ * appears under it. Outside a frame it renders in place.
+ */
+export function FrameOverlay({ children }: { children: ReactNode }) {
+  const place = useContext(OverlayContext);
+  useLayoutEffect(() => {
+    place?.(children);
+  }, [place, children]);
+  useLayoutEffect(() => () => place?.(null), [place]);
+  return place ? null : children;
 }
 
 /**

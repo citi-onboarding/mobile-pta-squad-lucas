@@ -23,6 +23,10 @@ export const messages = {
   retrying: "Verificando…",
   sessionNotSaved:
     "Não foi possível salvar sua sessão neste aparelho. Tente novamente.",
+  emailPlaceholder: "Seu e-mail",
+  passwordPlaceholder: "Sua senha",
+  showPassword: "Mostrar senha",
+  hidePassword: "Ocultar senha",
   homeTitle: "Início",
   refresh: "Atualizar",
   managerOnly: "Este app é exclusivo para a gerência.",

@@ -9,7 +9,10 @@
     "icon": "./assets/images/icon.png",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "br.org.citi.boilerplate"
+      "bundleIdentifier": "br.org.citi.boilerplate",
+      "infoPlist": {
+        "NSMotionUsageDescription": "A DistriLux usa o movimento do aparelho para dar profundidade à cena da tela de entrada."
+      }
     },
     "android": {
       "package": "br.org.citi.boilerplate",

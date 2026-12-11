@@ -16,3 +16,7 @@ export const FrameContext = createContext<Publish | null>(null);
 
 /** Owner that clears the frame whoever holds it: signing out. */
 export const ANYONE = {};
+
+/** Puts a node above the whole frame, or removes it (`null`). */
+export type PlaceOverlay = (node: ReactNode) => void;
+export const OverlayContext = createContext<PlaceOverlay | null>(null);

@@ -1,4 +1,5 @@
 import * as NavigationBar from "expo-navigation-bar";
+import { setStatusBarStyle } from "expo-status-bar";
 import { Platform } from "react-native";
 
 import type { Theme } from "@/styles/tokens";
@@ -19,5 +20,18 @@ export function setSystemButtons(theme: Theme): void {
     NavigationBar.setStyle(theme === "dark" ? "light" : "dark");
   } catch {
     // A device that refuses keeps its default buttons.
+  }
+}
+
+/**
+ * Light status bar icons (clock, battery): the top of every screen is navy,
+ * the home's header and the sign-in's scene alike, in both themes.
+ */
+export function setStatusIcons(): void {
+  if (Platform.OS === "web") return;
+  try {
+    setStatusBarStyle("light", false);
+  } catch {
+    // A device that refuses keeps its default icons.
   }
 }
