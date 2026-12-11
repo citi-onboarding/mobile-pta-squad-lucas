@@ -1,6 +1,6 @@
 ---
 title: ADR-0006
-status: accepted
+status: proposed
 date: 2026-12-11
 owners: [João]
 tags: [mobile, auth, security, biometrics, native-build]
@@ -17,14 +17,16 @@ The manager app keeps the session on the phone, so whoever holds an unlocked pho
 ## Decision
 
 - The unlock is optional and belongs to the device: a flag in the device storage (like the theme, ADR-0004), off by default, turned on from the profile card only after the reader accepts the owner, and offered only where a reader with something enrolled exists (never on web). It survives every sign-out.
-- It is a lock on the stored session, not a new credential. Opening the app (or returning after 30 s in the background, or choosing "Sair") puts the session in a `locked` state that carries only the identity for the greeting; the credential waits in a ref until the owner is confirmed. The server's check of the session runs behind the lock, so a refused session (`401`, role changed) goes to the sign-in at once and a late fingerprint opens nothing.
+- It is a lock on the stored session, not a new credential. Opening the app (or returning after 30 s in the background, or choosing "Sair") puts the session in a `locked` state that carries only the identity for the greeting; the credential waits in a ref until the owner is confirmed. The server's check of the session runs behind the lock, so a refused session (`401`, role changed) goes to the sign-in at once and a late fingerprint opens nothing. Every lock outdates the checks that began before it (a generation counter), so a pending "Tentar novamente" cannot reopen a locked session.
+- The lock covers every tab, not only Início. The session owner publishes a session gate in `src/services/session` (`open` only while the session is confirmed), and the frame obeys it: with the gate closed no tab shows content, the header and the tab bar are not drawn, and the app goes to Início, where the lock screen or the sign-in is. The Início route is not lazy, so that a link into Risco or Avisos mounts the session owner and meets the lock instead of skipping it. The route of a link is not restored after the fingerprint: the home is shown.
 - No e-mail, password or token is read or written for the fingerprint, and nothing is added to any storage but the flag.
 - The phone's own PIN, pattern or password is the alternative to the fingerprint (`disableDeviceFallback: false`); the app has no PIN of its own.
 - With the unlock on, "Sair" locks (the session stays on the phone and on the server) and "Entrar com outra conta" is the full sign-out. With it off, "Sair" is the full sign-out. This is João's decision of 2026-12-10: the app is for the manager alone.
-- The lock is applied only while the reader still has something enrolled; without it the app opens as it did before the unlock.
+- The lock is applied only while the reader still has something enrolled (`isEnrolledAsync`); without it the app opens as it did before the unlock. The code cannot tell whether a screen lock exists, only whether a fingerprint or face is enrolled.
+- With the unlock on, "Sair" keeps its label and carries an accessibility hint saying that the app stays locked and opens with the fingerprint.
 - The dependency is `expo-local-authentication`, pinned and installed with the SDK matrix. Its plugin adds the Face ID usage text (ours, in Portuguese) and the Android permissions `USE_BIOMETRIC` and `USE_FINGERPRINT`. It needs a new native build.
 
-Future changes must keep: no password stored for the unlock, the credential out of the screen state while locked, and the server's refusal winning over a late fingerprint. `biometric-unlock.test.tsx` holds them.
+Future changes must keep: no password stored for the unlock, the credential out of the screen state while locked, the server's refusal winning over a late fingerprint, and no tab showing content while the gate is closed. `biometric-unlock.test.tsx` and `session-gate.test.tsx` hold them.
 
 ## Consequences
 
@@ -38,7 +40,11 @@ Future changes must keep: no password stored for the unlock, the credential out 
 ### Negative
 
 - It is a gate in the app, not encryption: the credential stays in the secure store as before, readable by a rooted phone, a debugger or a backup that includes it. Encrypting it with the fingerprint (`requireAuthentication`) is a later decision with its own cost.
-- If the owner removes every fingerprint and the screen lock, the app stops locking, and the switch disappears from the card.
+- If every fingerprint is removed the app stops locking, and the switch disappears from the card. In the code, removing the enrolments (`isEnrolledAsync` becomes false) is enough, and whoever knows the phone's PIN can do it in the system settings: the lock is only as strong as the phone's own PIN.
+- The token stays valid on the server, and on the device, while the app is locked: the lock hides the app, it does not end the session. A stolen unlocked phone is protected by the lock only until someone passes the system prompt; the session's expiry and revocation belong to the backend.
+- Any fingerprint or face enrolled on the phone, or its PIN, unlocks the app. The system prompt cannot tell the owner's finger from another enrolled one, and the app has no way to ask it to.
+- The label "Sair" no longer says that the session is kept. The hint on the item mitigates it for a screen reader, but a sighted user still reads "Sair" and finds a lock screen, not the sign-in.
+- Tabs mounted behind the lock (Avisos, and now Início) read their data with the stored credential before the fingerprint; the data stays in memory and is never drawn while the gate is closed.
 - With the unlock on, there is no way to forget the session from the signed-in app except "Entrar com outra conta" on the lock screen.
 - A new native build, an iOS Face ID prompt and two Android install-time permissions that have no prompt text of their own.
 - The lock screen builds the 3D scene on mount (the early build is skipped when a session is stored); the first frames on a mid-range phone are checked by hand.
@@ -58,6 +64,10 @@ Simpler to explain, and "Sair" always forgets the person. Rejected by João afte
 
 Works on phones without a reader. Rejected: a second secret to store, forget and reset; the phone's own PIN is already the alternative on every device with a reader, and a phone with neither needs no switch.
 
+### Lock inside each tab, or move the session owner above the navigator
+
+A lock in every tab needs each new tab to remember it, and a forgotten one leaks. Moving the session owner above the navigator puts the session in the route layout (R1) and rewrites how the tabs read their data (ADR-0003). A gate that the frame obeys keeps the tabs unaware of the lock.
+
 ### Cover the home with an overlay instead of a `locked` state
 
 The home would stay mounted, with its queries and content in the accessibility tree, behind a view that a bug or a gesture could remove. A state that renders another screen leaves nothing of the session on screen.
@@ -65,5 +75,5 @@ The home would stay mounted, with its queries and content in the accessibility t
 ## References
 
 - Change: `openspec/changes/biometric-unlock/` and `docs/changes/biometric-unlock.md`.
-- `src/features/auth/hooks/use-manager-session.ts`, `src/services/biometrics/`, `src/shared/components/biometric-row.tsx`.
+- `src/features/auth/hooks/use-manager-session.ts`, `src/services/session/gate.ts`, `src/services/biometrics/`, `src/shared/components/biometric-row.tsx`.
 - Related: ADR-0001 (the session credential boundary), ADR-0004 (a device preference), ADR-0005 (the scene the lock screen reuses).

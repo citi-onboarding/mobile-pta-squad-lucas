@@ -23,8 +23,8 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 | Number                                               | Title                                                                                                       | Status   | Superseded by |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------- | ------------- |
-| [0006](0006-fingerprint-unlock-as-a-session-lock.md) | The fingerprint unlock is a lock on the stored session, chosen per device, and it never stores a password   | Accepted | —             |
-| [0005](0005-sign-in-scene-in-real-time-3d.md)        | The sign-in scene is drawn in real time with three.js on `expo-gl`, and the destination never depends on it | Accepted | —             |
+| [0006](0006-fingerprint-unlock-as-a-session-lock.md) | The fingerprint unlock is a lock on the stored session, chosen per device, and it never stores a password   | Proposed | —             |
+| [0005](0005-sign-in-scene-in-real-time-3d.md)        | The sign-in scene is drawn in real time with three.js on `expo-gl`, and the destination never depends on it | Proposed | —             |
 | [0004](0004-dark-theme-as-device-preference.md)      | The signed-in app has a light and a dark theme, chosen in the app and kept as a device preference           | Accepted | —             |
 | [0003](0003-session-bound-tab-data.md)               | Tabs read session data through one shared query that follows the session signals                            | Accepted | —             |
 | [0002](0002-signed-in-frame.md)                      | The signed-in app is one frame around a tab navigator; screens only declare their title, action and tab     | Accepted | —             |

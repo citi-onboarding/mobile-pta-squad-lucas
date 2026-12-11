@@ -1,6 +1,6 @@
 ---
 title: ADR-0005
-status: accepted
+status: proposed
 date: 2026-12-11
 owners: [João]
 tags: [mobile, sign-in, three-js, expo-gl, native-build, hermes]
