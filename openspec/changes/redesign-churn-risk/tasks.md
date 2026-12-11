@@ -1,4 +1,4 @@
-The Red, Green and Refactor phases run as one batch with `transition-home`, `app-dark-theme` and `contract-alerts` (João, 2026-12-09): one approval for the four proposals, then one Red, one Green and one Refactor covering all of them, each with its own confirmation. Consolidation and archiving stay per change. This change uses the bottom sheet and formatters of `contract-alerts`.
+The Red, Green and Refactor phases ran as one batch with `app-dark-theme` and `contract-alerts` (João, 2026-12-09 (`transition-home` was dropped on 2026-12-10; the Início of the frame is the `redesign-home` change)): one approval for the proposals, then one Red, one Green and one Refactor covering all of them, each with its own confirmation. Consolidation and archiving stay per change. This change uses the bottom sheet and formatters of `contract-alerts`.
 
 ## 1. SDD
 

@@ -40,4 +40,4 @@ US-017 asks the manager to be warned about contracts whose notice deadline has p
 - A backend endpoint for orders waiting in finance, and any figure about them.
 - Contracts that are `EXPIRED` or `ON_TRACK`, editing or registering contracts, and contract PDFs.
 - Push notifications for new alerts.
-- Início's shortcut to Avisos (`transition-home`).
+- A shortcut from Início to Avisos (the planned `transition-home` change was dropped; the badge on the Avisos tab is the way in).

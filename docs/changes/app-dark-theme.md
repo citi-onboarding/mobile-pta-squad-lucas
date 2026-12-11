@@ -58,3 +58,5 @@ Screens use the themed tokens (`bg-surface`, `text-ink`…) or `useThemeColors()
 ## Implementation notes
 
 - On a cold start the stored choice is read asynchronously; the session check is light by design, so the read normally finishes before the frame shows. To confirm on the A34.
+
+- Follow-up adjustments after the batch, kept as their own commits: the theme fade through a short film over the frame and `useSelectedTheme` (the switch follows the choice at once, the screen behind the film) in `30bba2a`, `ca1d218` and `1f17457`; the day bulb (lit in day tones on a light tile, the night layers fading over it) and a quicker fade (35 ms closing, 80 ms opening) in `80140c4`. The dark-mode switch track was later extracted to `switch-track.tsx` by `biometric-unlock`.

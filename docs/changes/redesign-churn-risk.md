@@ -61,3 +61,5 @@ Not applicable: the list is reached from the Risco tab or the Início shortcut.
 - The figure in the reason is found by a pattern over free text ("84 dias", "62% menos", "3 títulos vencidos"); when nothing matches the reason shows unstressed.
 - A copy cached before this change has no `detail`; the sheet shows absences until the next successful read.
 - `docs/changes/s3-06-churn-risk.md` now points to the archived S3-06 change.
+
+- Follow-up adjustments after the batch, kept as their own commits: the list uses the plug pull to refresh of `contract-alerts` (`30bba2a`, `ca1d218`, `1f17457`).

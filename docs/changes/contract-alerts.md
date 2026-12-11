@@ -67,3 +67,6 @@ A new tab that reads session data calls `useSessionQuery(key, request, failure)`
 - Unknown `status.kind` values, a date not in `YYYY-MM-DD` or a missing field reject the whole answer (never a partial list), as the churn-risk list does.
 - The badge follows an offline copy too; the Avisos screen shows the same copy with its fetch time.
 - Under Jest the badge's pulse and the sheet's drag are not asserted (motion); they are checked by hand.
+
+- Follow-up adjustments after the batch, kept as their own commits: pull to refresh with the plug (`pull-refresh.tsx`, a pan gesture so the list keeps scrolling) in `30bba2a`, `ca1d218` and `1f17457`, and the plain plug ring (`plug-spinner.tsx`) in `80140c4`.
+- After the review on the A34 the card shows the contract number alone, never cut, while the accessible name keeps "Contrato <number>" (`500c5fa` test, `c29b68d` fix).

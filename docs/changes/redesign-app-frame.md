@@ -72,3 +72,5 @@ A new area of the signed-in app adds a route in `src/app`, a `Tabs.Screen` in `_
 - Under Jest, `measureInWindow` never calls back, so the profile card opens at a default anchor below the header until the avatar is measured; on the phone the first opening may move by a few points when the measure arrives.
 - expo-router does not turn a screen's `title` option into the web page title; the title comes from `expo-router/head` in the layout.
 - Scroll position kept between tabs and the header inside the safe areas are not assertable under Jest and were checked by hand.
+
+- After the archive, the A34 showed Risco half lit after the pill crossed it: with the native driver, a view unbound from an animated value keeps the last opacity. Each tab now keeps its own lit value for the bar's whole life (`2111dad`). Jest does not run the native driver, so this was checked by hand.
