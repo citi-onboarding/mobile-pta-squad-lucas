@@ -15,3 +15,9 @@ export {
   requestSignOut,
 } from "./sign-out";
 export { announceSignedIn, onSignedIn } from "./signed-in";
+export {
+  getSessionGate,
+  onSessionGateChange,
+  setSessionGate,
+  type SessionGate,
+} from "./gate";

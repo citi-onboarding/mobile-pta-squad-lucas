@@ -16,7 +16,12 @@ import { useSelectedTheme } from "./theme";
  * reader that does not work. Turning it off asks for nothing. Hidden where
  * there is no reader or no fingerprint enrolled, and on web.
  */
-export function BiometricRow() {
+export function BiometricRow({
+  onLocksOnExitChange,
+}: {
+  /** Whether "Sair" now locks the app (the switch is offered and on). */
+  onLocksOnExitChange?: (locks: boolean) => void;
+}) {
   const [available, setAvailable] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -38,6 +43,10 @@ export function BiometricRow() {
       current = false;
     };
   }, []);
+
+  useEffect(() => {
+    onLocksOnExitChange?.(available && enabled);
+  }, [available, enabled, onLocksOnExitChange]);
 
   if (!available) return null;
 

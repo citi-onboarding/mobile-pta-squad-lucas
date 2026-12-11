@@ -115,7 +115,7 @@ describe("The lock covers every tab", () => {
     await userEvent.press(screen.getByRole("tab", { name: "Risco" }));
     await screen.findByText(RISK_ITEM);
 
-    withReader(waiting());
+    withReader(Promise.resolve({ success: false, error: "user_cancel" }));
     await act(async () => onChange("background"));
     jest.setSystemTime(start + 60 * 1000);
     await act(async () => onChange("active"));

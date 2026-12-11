@@ -54,6 +54,9 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
   // has really ended (the server is told first, which may take a moment).
   const [leaving, setLeaving] = useState(false);
   const publish = useContext(FrameContext);
+  // With the fingerprint unlock on, "Sair" locks the app instead of ending
+  // the session: the card says so to a screen reader.
+  const [locksOnExit, setLocksOnExit] = useState(false);
 
   const open = () => {
     haptics.tap();
@@ -185,11 +188,16 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
                   </View>
                   <View className="mx-4 h-px bg-line-soft" />
                   <DarkModeRow />
-                  <BiometricRow />
+                  <BiometricRow onLocksOnExitChange={setLocksOnExit} />
                   <View className="mx-4 h-px bg-line-soft" />
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={leaving ? "Saindo…" : "Sair"}
+                    accessibilityHint={
+                      locksOnExit && !leaving
+                        ? "O app fica bloqueado e abre com a digital"
+                        : undefined
+                    }
                     accessibilityState={{ disabled: leaving, busy: leaving }}
                     disabled={leaving}
                     onPress={signOut}

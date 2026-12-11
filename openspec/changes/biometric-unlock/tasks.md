@@ -25,7 +25,7 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 - [x] 3.3 Rerun the tests of this change and the full suite
 - [x] 3.4 Obtain confirmation before Refactor (João, by delegation)
 
-- [ ] 3.5 Publish the gate from the session hook, make the frame obey it, make Início not lazy, bump the generation on every lock and add the hint on "Sair"; the new tests and the full suite pass
+- [x] 3.5 Publish the gate from the session hook, make the frame obey it, make Início not lazy, bump the generation on every lock and add the hint on "Sair"; the new tests and the full suite pass
 
 ## 4. Refactor
 

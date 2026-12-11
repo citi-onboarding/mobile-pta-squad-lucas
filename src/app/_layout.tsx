@@ -25,7 +25,9 @@ export default function RootLayout() {
           backBehavior="firstRoute"
           screenOptions={{ headerShown: false, ...tabCrossFade }}
         >
-          <Tabs.Screen name="index" />
+          {/* Mounted with the app: it holds the session owner, so a link
+              into another tab meets the lock screen instead of skipping it. */}
+          <Tabs.Screen name="index" options={{ lazy: false }} />
           <Tabs.Screen name="churn-risk" />
           {/* Mounted with the app, so that the tab's badge is ready after
               signing in without visiting it. */}

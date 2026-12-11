@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { AppState } from "react-native";
 
 import { biometrics } from "@/services/biometrics";
@@ -9,6 +15,7 @@ import {
   onSessionRejected,
   onSignOutRequested,
   sessionStore,
+  setSessionGate,
   type SessionUser,
   type StoredSession,
 } from "@/services/session";
@@ -92,8 +99,9 @@ function loadSession() {
 export function useManagerSession() {
   const [state, setState] = useState<SessionState>({ status: "checking" });
   const [signingIn, setSigningIn] = useState(false);
-  // Bumped on sign-out, so that a check still in flight is ignored.
-  const signOutCount = useRef(0);
+  // Bumped on sign-out and on every lock, so that a check that began before
+  // is ignored when it answers.
+  const generation = useRef(0);
   // A ref, because two presses can happen before the next render.
   const signOutPending = useRef(false);
   // Read by the rejection listener, which outlives a single render.
@@ -108,6 +116,14 @@ export function useManagerSession() {
     currentState.current = state;
   }, [state]);
 
+  // The gate every tab obeys: open only while the session is confirmed. A
+  // layout effect, so that it closes before the first paint of a cold start.
+  const confirmed = state.status === "signedIn";
+  useLayoutEffect(() => {
+    setSessionGate(confirmed ? "open" : "closed");
+  }, [confirmed]);
+  useLayoutEffect(() => () => setSessionGate("open"), []);
+
   // A session started (sign-in, or a stored one restored, verified or not):
   // the tabs that were mounted before it read their data now. A retry of the
   // check keeps the same session and announces nothing.
@@ -121,7 +137,7 @@ export function useManagerSession() {
     () =>
       onSessionRejected(() => {
         if (currentState.current.status !== "signedIn") return;
-        signOutCount.current += 1;
+        generation.current += 1;
         void endLocalSession().then(() =>
           setState({ status: "signedOut", notice: messages.expired }),
         );
@@ -142,7 +158,7 @@ export function useManagerSession() {
   // Applies what the server said about a stored session.
   const applyResult = useCallback(
     async (stored: StoredSession, result: Checked, startedAt: number) => {
-      if (startedAt !== signOutCount.current) return;
+      if (startedAt !== generation.current) return;
 
       if ("error" in result) {
         const { error } = result;
@@ -169,7 +185,7 @@ export function useManagerSession() {
       await sessionStore
         .save({ credential: stored.credential, user: me })
         .catch(() => undefined);
-      if (startedAt !== signOutCount.current) return;
+      if (startedAt !== generation.current) return;
       setState({
         status: "signedIn",
         credential: stored.credential,
@@ -190,8 +206,11 @@ export function useManagerSession() {
   );
 
   const verify = useCallback(
-    async (stored: StoredSession, minimumWait?: Promise<void>) => {
-      const startedAt = signOutCount.current;
+    async (
+      stored: StoredSession,
+      startedAt: number,
+      minimumWait?: Promise<void>,
+    ) => {
       const result = await check(stored);
       await minimumWait;
       await applyResult(stored, result, startedAt);
@@ -202,7 +221,9 @@ export function useManagerSession() {
   // Shows the lock screen for `stored`; the check runs behind it.
   const lock = useCallback(
     (stored: StoredSession, checked?: Promise<Checked>, askNow = true) => {
-      const startedAt = signOutCount.current;
+      // Whatever was being checked before this lock is old: it is ignored.
+      generation.current += 1;
+      const startedAt = generation.current;
       const result = checked ?? check(stored);
       const pending: Pending = { stored, startedAt, check: result };
       pendingCheck.current = pending;
@@ -221,8 +242,10 @@ export function useManagerSession() {
 
   // Loads the stored session and verifies it. Used on mount and by `retry`.
   const restore = useCallback(
-    (minimumWait?: Promise<void>, canLock = false) =>
-      loadSession().then(async (stored) => {
+    (minimumWait?: Promise<void>, canLock = false) => {
+      // Read before the session loads: a lock that comes meanwhile outdates it.
+      const startedAt = generation.current;
+      return loadSession().then(async (stored) => {
         if (!stored) {
           setState({ status: "signedOut", notice: null });
           return;
@@ -232,8 +255,9 @@ export function useManagerSession() {
           lock(stored);
           return;
         }
-        return verify(stored, minimumWait);
-      }),
+        return verify(stored, startedAt, minimumWait);
+      });
+    },
     [verify, lock],
   );
 
@@ -327,7 +351,7 @@ export function useManagerSession() {
   const endSession = useCallback(async () => {
     if (signOutPending.current) return;
     signOutPending.current = true;
-    signOutCount.current += 1;
+    generation.current += 1;
     pendingCheck.current = null;
     setState((current) =>
       current.status === "signedIn"

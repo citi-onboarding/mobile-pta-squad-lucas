@@ -1,4 +1,4 @@
-import { useFocusEffect, useIsFocused } from "expo-router";
+import { router, useFocusEffect, useIsFocused, usePathname } from "expo-router";
 import {
   type ReactNode,
   useCallback,
@@ -7,9 +7,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
 
+import { getSessionGate, onSessionGateChange } from "@/services/session";
 import { setStatusIcons, setSystemButtons } from "@/services/system-bars";
 import {
   duration,
@@ -28,7 +30,7 @@ import {
 import { FrameHeader } from "./frame/frame-header";
 import { FrameTabBar } from "./frame/frame-tab-bar";
 import { useChangeProgress } from "./frame/progress";
-import { enterTab, tabIndex } from "./frame/tabs";
+import { enterTab, resetTabs, tabIndex } from "./frame/tabs";
 import { ThemeProvider, ThemeScope, useTheme } from "./theme";
 
 export type { AppTab } from "./frame/tabs";
@@ -97,10 +99,23 @@ export function AppFrame({ children }: { children: ReactNode }) {
 }
 
 function FrameBody({ children }: { children: ReactNode }) {
-  const [frame, setFrame] = useState<{
+  const [published, setFrame] = useState<{
     owner: object;
     props: FrameProps;
   } | null>(null);
+
+  // While the session is not confirmed (checking, locked, signed out) no tab
+  // shows anything: the frame is drawn for nobody and the app goes to Início,
+  // where the lock screen or the sign-in is.
+  const gate = useSyncExternalStore(onSessionGateChange, getSessionGate);
+  const frame = gate === "open" ? published : null;
+  const pathname = usePathname();
+  useEffect(() => {
+    if (gate === "open") return;
+    if (pathname === "/") return;
+    resetTabs();
+    router.navigate("/");
+  }, [gate, pathname]);
 
   const publish = useCallback<Publish>((owner, props) => {
     setFrame((current) => {
