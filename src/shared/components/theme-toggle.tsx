@@ -17,10 +17,11 @@ import Svg, {
 } from "react-native-svg";
 
 import { haptics } from "@/services/haptics";
-import { duration, easing, prefersReducedMotion, timed } from "@/shared/motion";
+import { prefersReducedMotion } from "@/shared/motion";
 import { colors } from "@/styles/tokens";
 
-import { useSelectedTheme, useTheme, useThemeColors } from "./theme";
+import { SwitchTrack } from "./switch-track";
+import { useSelectedTheme, useTheme } from "./theme";
 
 const native = Platform.OS !== "web";
 const bulb = colors.bulb;
@@ -268,19 +269,6 @@ export function DarkModeRow() {
   const selected = useSelectedTheme();
   // The switch follows the choice at once; the screen follows behind the veil.
   const dark = selected === "dark";
-  const themedColors = useThemeColors();
-  const [knob] = useState(() => new Animated.Value(dark ? 1 : 0));
-
-  useEffect(() => {
-    const motion = Animated.timing(knob, {
-      toValue: dark ? 1 : 0,
-      duration: timed(duration.select),
-      easing: easing.standard,
-      useNativeDriver: false,
-    });
-    motion.start();
-    return () => motion.stop();
-  }, [dark, knob]);
 
   return (
     <Pressable
@@ -303,38 +291,7 @@ export function DarkModeRow() {
         </View>
       </View>
       <Text className="flex-1 font-medium text-body text-ink">Modo escuro</Text>
-      <Animated.View
-        style={{
-          width: 38,
-          height: 22,
-          borderRadius: 11,
-          padding: 2,
-          backgroundColor: knob.interpolate({
-            inputRange: [0, 1],
-            outputRange: [
-              dark ? themedColors.ink.muted : colors.navy.muted,
-              colors.amber.DEFAULT,
-            ],
-          }),
-        }}
-      >
-        <Animated.View
-          style={{
-            width: 18,
-            height: 18,
-            borderRadius: 9,
-            backgroundColor: colors.surface,
-            transform: [
-              {
-                translateX: knob.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, 16],
-                }),
-              },
-            ],
-          }}
-        />
-      </Animated.View>
+      <SwitchTrack on={dark} />
     </Pressable>
   );
 }

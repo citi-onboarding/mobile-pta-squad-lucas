@@ -32,6 +32,16 @@ type SignInFormProps = {
   onArm?: (point: ContactPoint) => void;
   onContact?: () => void;
   onConnected?: () => void;
+  /**
+   * A stored session waiting for the fingerprint: the card asks for it in
+   * place of the fields, over the same scene.
+   */
+  locked?: {
+    name: string;
+    unlocking: boolean;
+    onUnlock: () => void;
+    onOtherAccount: () => void;
+  };
 };
 
 const nothing = () => undefined;
@@ -49,6 +59,7 @@ export function SignInForm({
   onArm = nothing,
   onContact = nothing,
   onConnected = nothing,
+  locked,
 }: SignInFormProps) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
@@ -183,141 +194,199 @@ export function SignInForm({
           </View>
 
           <View className="gap-5 px-6 pb-7 pt-8">
-            <View className="gap-1">
-              <Text className="font-bold text-3xl text-ink">
-                {messages.title}
-              </Text>
-              <Text className="font-sans text-base text-ink-muted">
-                {messages.subtitle}
-              </Text>
-            </View>
+            {locked ? (
+              <LockedPanel {...locked} />
+            ) : (
+              <>
+                <View className="gap-1">
+                  <Text className="font-bold text-3xl text-ink">
+                    {messages.title}
+                  </Text>
+                  <Text className="font-sans text-base text-ink-muted">
+                    {messages.subtitle}
+                  </Text>
+                </View>
 
-            <Field label={messages.emailLabel} icon="mail" error={emailError}>
-              <TextInput
-                accessibilityLabel={messages.emailLabel}
-                autoCapitalize="none"
-                autoComplete="email"
-                autoCorrect={false}
-                className="flex-1 font-sans text-base text-ink"
-                editable={!pending}
-                keyboardType="email-address"
-                onChangeText={setEmail}
-                onSubmitEditing={() => passwordInput.current?.focus()}
-                placeholder={messages.emailPlaceholder}
-                placeholderTextColor={colors.ink.muted}
-                returnKeyType="next"
-                submitBehavior="submit"
-                textContentType="username"
-                value={email}
-              />
-            </Field>
-
-            <Field
-              label={messages.passwordLabel}
-              icon="lock"
-              error={passwordError}
-              trailing={
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    showPassword ? messages.hidePassword : messages.showPassword
-                  }
-                  hitSlop={12}
-                  onPress={() => setShowPassword((shown) => !shown)}
+                <Field
+                  label={messages.emailLabel}
+                  icon="mail"
+                  error={emailError}
                 >
-                  <Icon
-                    name={showPassword ? "eyeOff" : "eye"}
-                    color={colors.ink.soft}
+                  <TextInput
+                    accessibilityLabel={messages.emailLabel}
+                    autoCapitalize="none"
+                    autoComplete="email"
+                    autoCorrect={false}
+                    className="flex-1 font-sans text-base text-ink"
+                    editable={!pending}
+                    keyboardType="email-address"
+                    onChangeText={setEmail}
+                    onSubmitEditing={() => passwordInput.current?.focus()}
+                    placeholder={messages.emailPlaceholder}
+                    placeholderTextColor={colors.ink.muted}
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                    textContentType="username"
+                    value={email}
                   />
-                </Pressable>
-              }
-            >
-              <TextInput
-                ref={passwordInput}
-                accessibilityLabel={messages.passwordLabel}
-                autoCapitalize="none"
-                autoComplete="current-password"
-                autoCorrect={false}
-                className="flex-1 font-sans text-base text-ink"
-                editable={!pending}
-                onChangeText={setPassword}
-                onSubmitEditing={submit}
-                placeholder={messages.passwordPlaceholder}
-                placeholderTextColor={colors.ink.muted}
-                returnKeyType="go"
-                secureTextEntry={!showPassword}
-                textContentType="password"
-                value={password}
-              />
-            </Field>
+                </Field>
 
-            {notice && !pending ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                accessibilityRole="alert"
-                className="font-sans text-base text-danger"
-              >
-                {notice}
-              </Text>
-            ) : null}
-
-            {/* "Entrar" with the scene's amber light under it. */}
-            <View className="mt-1">
-              <View
-                pointerEvents="none"
-                className="absolute -bottom-1 left-6 right-6 h-2"
-                style={{
-                  elevation: 10,
-                  shadowColor: colors.amber.DEFAULT,
-                  shadowOpacity: 0.9,
-                  shadowRadius: 10,
-                  shadowOffset: { width: 0, height: 4 },
-                }}
-              >
-                <Svg width="100%" height="100%">
-                  <Defs>
-                    <LinearGradient
-                      id="button-glow"
-                      x1="0"
-                      y1="0"
-                      x2="1"
-                      y2="0"
+                <Field
+                  label={messages.passwordLabel}
+                  icon="lock"
+                  error={passwordError}
+                  trailing={
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        showPassword
+                          ? messages.hidePassword
+                          : messages.showPassword
+                      }
+                      hitSlop={12}
+                      onPress={() => setShowPassword((shown) => !shown)}
                     >
-                      <Stop
-                        offset="0"
-                        stopColor={colors.amber.DEFAULT}
-                        stopOpacity={0}
+                      <Icon
+                        name={showPassword ? "eyeOff" : "eye"}
+                        color={colors.ink.soft}
                       />
-                      <Stop
-                        offset="0.5"
-                        stopColor={colors.amber.DEFAULT}
-                        stopOpacity={0.9}
-                      />
-                      <Stop
-                        offset="1"
-                        stopColor={colors.amber.DEFAULT}
-                        stopOpacity={0}
-                      />
-                    </LinearGradient>
-                  </Defs>
-                  <Rect
-                    width="100%"
-                    height="100%"
-                    rx={4}
-                    fill="url(#button-glow)"
+                    </Pressable>
+                  }
+                >
+                  <TextInput
+                    ref={passwordInput}
+                    accessibilityLabel={messages.passwordLabel}
+                    autoCapitalize="none"
+                    autoComplete="current-password"
+                    autoCorrect={false}
+                    className="flex-1 font-sans text-base text-ink"
+                    editable={!pending}
+                    onChangeText={setPassword}
+                    onSubmitEditing={submit}
+                    placeholder={messages.passwordPlaceholder}
+                    placeholderTextColor={colors.ink.muted}
+                    returnKeyType="go"
+                    secureTextEntry={!showPassword}
+                    textContentType="password"
+                    value={password}
                   />
-                </Svg>
-              </View>
-              <Button
-                label={pending ? messages.submitting : messages.submit}
-                disabled={pending}
-                onPress={submit}
-              />
-            </View>
+                </Field>
+
+                {notice && !pending ? (
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    accessibilityRole="alert"
+                    className="font-sans text-base text-danger"
+                  >
+                    {notice}
+                  </Text>
+                ) : null}
+
+                {/* "Entrar" with the scene's amber light under it. */}
+                <View className="mt-1">
+                  <View
+                    pointerEvents="none"
+                    className="absolute -bottom-1 left-6 right-6 h-2"
+                    style={{
+                      elevation: 10,
+                      shadowColor: colors.amber.DEFAULT,
+                      shadowOpacity: 0.9,
+                      shadowRadius: 10,
+                      shadowOffset: { width: 0, height: 4 },
+                    }}
+                  >
+                    <Svg width="100%" height="100%">
+                      <Defs>
+                        <LinearGradient
+                          id="button-glow"
+                          x1="0"
+                          y1="0"
+                          x2="1"
+                          y2="0"
+                        >
+                          <Stop
+                            offset="0"
+                            stopColor={colors.amber.DEFAULT}
+                            stopOpacity={0}
+                          />
+                          <Stop
+                            offset="0.5"
+                            stopColor={colors.amber.DEFAULT}
+                            stopOpacity={0.9}
+                          />
+                          <Stop
+                            offset="1"
+                            stopColor={colors.amber.DEFAULT}
+                            stopOpacity={0}
+                          />
+                        </LinearGradient>
+                      </Defs>
+                      <Rect
+                        width="100%"
+                        height="100%"
+                        rx={4}
+                        fill="url(#button-glow)"
+                      />
+                    </Svg>
+                  </View>
+                  <Button
+                    label={pending ? messages.submitting : messages.submit}
+                    disabled={pending}
+                    onPress={submit}
+                  />
+                </View>
+              </>
+            )}
           </View>
         </View>
       </View>
     </ScrollView>
+  );
+}
+
+function LockedPanel({
+  name,
+  unlocking,
+  onUnlock,
+  onOtherAccount,
+}: NonNullable<SignInFormProps["locked"]>) {
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  return (
+    <>
+      <View className="gap-1">
+        <Text className="font-bold text-3xl text-ink">
+          {messages.lockedGreeting(first)}
+        </Text>
+        <Text className="font-sans text-base text-ink-muted">
+          {messages.lockedHint}
+        </Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={messages.unlock}
+        accessibilityState={{ disabled: unlocking, busy: unlocking }}
+        disabled={unlocking}
+        onPress={onUnlock}
+        className={`min-h-12 flex-row items-center justify-center gap-2 rounded-md bg-brand px-5 py-3 active:bg-brand-dark ${
+          unlocking ? "opacity-50" : ""
+        }`}
+      >
+        <Icon name="fingerprint" color={colors.ink.inverse} />
+        <Text className="font-medium text-base text-ink-inverse">
+          {messages.unlock}
+        </Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={messages.otherAccount}
+        onPress={onOtherAccount}
+        className="min-h-12 items-center justify-center rounded-md border border-brand bg-surface px-5 py-3 active:bg-background"
+      >
+        <Text className="font-medium text-base text-brand">
+          {messages.otherAccount}
+        </Text>
+      </Pressable>
+    </>
   );
 }
 

@@ -20,6 +20,7 @@ import {
   timed,
 } from "@/shared/motion";
 
+import { BiometricRow } from "../biometric-row";
 import { Icon } from "../icon";
 import { PlugSpinner } from "../plug-spinner";
 import { ThemeScope, useElevation, useThemeColors } from "../theme";
@@ -117,7 +118,7 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
         ref={avatar}
         accessibilityRole="button"
         accessibilityLabel={`Perfil de ${name}`}
-        accessibilityHint="Mostra seu nome, sua função, o modo escuro e a opção de sair"
+        accessibilityHint="Mostra seu nome, sua função, o modo escuro, a digital e a opção de sair"
         accessibilityState={{ expanded: isOpen }}
         onPress={open}
         hitSlop={6}
@@ -184,6 +185,7 @@ export function ProfileMenu({ name, initials, role }: ProfileMenuProps) {
                   </View>
                   <View className="mx-4 h-px bg-line-soft" />
                   <DarkModeRow />
+                  <BiometricRow />
                   <View className="mx-4 h-px bg-line-soft" />
                   <Pressable
                     accessibilityRole="button"

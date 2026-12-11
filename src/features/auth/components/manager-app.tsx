@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Animated, Easing, Platform, View } from "react-native";
 
 import { haptics } from "@/services/haptics";
@@ -79,15 +79,29 @@ function ManagerScreens({
   onContact,
   onReveal,
 }: ManagerScreensProps) {
-  const { state, signingIn, signIn, retry } = useManagerSession();
+  const { state, signingIn, signIn, retry, unlock, unlocking, switchAccount } =
+    useManagerSession();
+  // The reader opens by itself when the lock screen appears, except right
+  // after "Sair", where it waits for the button.
+  const askNow = state.status === "locked" && state.askNow;
+  useEffect(() => {
+    if (askNow) void unlock();
+  }, [askNow, unlock]);
 
-  // A sign-in that just succeeded plays the plug connection before the home.
+  // A sign-in or a fingerprint that just succeeded plays the plug connection
+  // before the home.
   const [lastStatus, setLastStatus] = useState(state.status);
   const [connecting, setConnecting] = useState(false);
+  // The fingerprint's connection keeps the lock card instead of the fields.
+  const [fromLock, setFromLock] = useState(false);
   if (state.status !== lastStatus) {
     setLastStatus(state.status);
-    if (lastStatus === "signedOut" && state.status === "signedIn") {
+    if (
+      (lastStatus === "signedOut" || lastStatus === "locked") &&
+      state.status === "signedIn"
+    ) {
       setConnecting(true);
+      setFromLock(lastStatus === "locked");
     }
   }
   const connected = useCallback(() => {
@@ -107,6 +121,16 @@ function ManagerScreens({
         onArm={onArm}
         onContact={onContact}
         onConnected={connected}
+        locked={
+          fromLock
+            ? {
+                name: state.status === "signedIn" ? state.user.name : "",
+                unlocking: true,
+                onUnlock: () => undefined,
+                onOtherAccount: () => undefined,
+              }
+            : undefined
+        }
       />
     );
   }
@@ -130,6 +154,27 @@ function ManagerScreens({
       />
     );
     return renderSummary ? renderSummary({ renderHome }) : renderHome();
+  }
+
+  // The lock screen is the same sign-in element: the scene stays mounted, so
+  // the plug connects right where the fingerprint was read.
+  if (state.status === "locked") {
+    return (
+      <SignInForm
+        notice={null}
+        pending={unlocking}
+        onSubmit={() => undefined}
+        onArm={onArm}
+        onContact={onContact}
+        onConnected={onReveal}
+        locked={{
+          name: state.user.name,
+          unlocking,
+          onUnlock: () => void unlock(),
+          onOtherAccount: () => void switchAccount(),
+        }}
+      />
+    );
   }
 
   return (

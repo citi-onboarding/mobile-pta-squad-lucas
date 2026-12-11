@@ -44,6 +44,12 @@
       ],
       "expo-secure-store",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permitir que a DistriLux use o Face ID para desbloquear o app."
+        }
+      ],
+      [
         "expo-navigation-bar",
         {
           "enforceContrast": false

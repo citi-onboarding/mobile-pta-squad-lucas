@@ -16,10 +16,10 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 
 ## 3. Green
 
-- [ ] 3.1 Bring in the reader service, the device preference, the lock state with the relock and "Sair" that locks, the lock card, the switch row and the shared switch track, with `expo-local-authentication` and the Face ID text
-- [ ] 3.2 Remove the preview's debug logs from the session hook
-- [ ] 3.3 Rerun the tests of this change and the full suite
-- [ ] 3.4 Obtain confirmation before Refactor (João, by delegation)
+- [x] 3.1 Bring in the reader service, the device preference, the lock state with the relock and "Sair" that locks, the lock card, the switch row and the shared switch track, with `expo-local-authentication` and the Face ID text
+- [x] 3.2 Remove the preview's debug logs from the session hook
+- [x] 3.3 Rerun the tests of this change and the full suite
+- [x] 3.4 Obtain confirmation before Refactor (João, by delegation)
 
 ## 4. Refactor
 
