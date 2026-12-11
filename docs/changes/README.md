@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                | Title                                              | Status      | Related ADRs |
 | ------------------------ | -------------------------------------------------- | ----------- | ------------ |
+| redesign-home            | Início in the frame with the 8-week revenue chart  | in-progress | —            |
 | app-dark-theme           | Dark theme in the signed-in app                    | in-progress | ADR-0004     |
 | redesign-churn-risk      | Churn-risk band filter and customer detail         | in-progress | —            |
 | contract-alerts          | Contract alerts in the Avisos tab                  | in-progress | ADR-0003     |
