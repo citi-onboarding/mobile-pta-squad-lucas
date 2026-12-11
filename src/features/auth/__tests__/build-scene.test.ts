@@ -2,6 +2,8 @@
  * The scene's own maths, with no GPU: `buildScene` makes the geometry,
  * materials and textures in memory, and `update` moves them for one frame.
  */
+import * as T from "three";
+
 type Scene = typeof import("../components/plug-scene-3d/build-scene");
 
 // Loaded inside each test, so a missing module fails that test alone.
@@ -67,5 +69,55 @@ describe("The connection's pulse", () => {
     expect(point.x).toBeLessThan(390);
     expect(point.y).toBeGreaterThan(0);
     expect(point.y).toBeLessThan(205);
+  });
+});
+
+describe("Releasing the scene", () => {
+  /** Every geometry, material and texture the scene holds. */
+  function resources(scene: T.Scene) {
+    const found = new Set<{
+      addEventListener: (type: "dispose", listener: () => void) => void;
+    }>();
+    scene.traverse((object) => {
+      if (object instanceof T.Mesh) {
+        found.add(object.geometry);
+        for (const material of [object.material].flat()) {
+          found.add(material);
+          for (const value of Object.values(material)) {
+            if (value instanceof T.Texture) found.add(value);
+          }
+        }
+      }
+      if (object instanceof T.Sprite) {
+        found.add(object.material);
+        if (object.material.map) found.add(object.material.map);
+      }
+    });
+    return [...found];
+  }
+
+  it("disposes every geometry, material and texture it built", async () => {
+    const { buildScene } = await load();
+    const built = buildScene(1, 1);
+    built.update({ ...rest, now: 0, connection: null });
+    const held = resources(built.scene);
+    const released = new Set<unknown>();
+    for (const resource of held) {
+      resource.addEventListener("dispose", () => released.add(resource));
+    }
+
+    built.dispose();
+
+    expect(held.length).toBeGreaterThan(0);
+    expect(held.filter((resource) => !released.has(resource))).toEqual([]);
+  });
+
+  it("can be released twice without failing", async () => {
+    const { buildScene } = await load();
+    const built = buildScene(1, 1);
+
+    built.dispose();
+
+    expect(() => built.dispose()).not.toThrow();
   });
 });

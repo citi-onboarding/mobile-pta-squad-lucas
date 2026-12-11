@@ -22,6 +22,7 @@ const mockRenderer = {
   setPixelRatio: jest.fn(),
   setSize: jest.fn(),
   render: jest.fn(),
+  dispose: jest.fn(),
   shadowMap: {},
 };
 

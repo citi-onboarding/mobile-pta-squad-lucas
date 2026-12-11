@@ -633,6 +633,38 @@ export function buildScene(
     camera.updateProjectionMatrix();
   }
 
+  /**
+   * Releases what the scene holds on the GPU: every geometry, material and
+   * texture, and the lights' shadow maps. Safe to call more than once.
+   */
+  let disposed = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    const geometries = new Set<T.BufferGeometry>();
+    const materials = new Set<T.Material>();
+    scene.traverse((object) => {
+      // Sprites share one geometry owned by three.js: only their material
+      // is the scene's.
+      if (object instanceof T.Mesh) geometries.add(object.geometry);
+      if (object instanceof T.Mesh || object instanceof T.Sprite) {
+        for (const material of [object.material].flat()) {
+          materials.add(material);
+        }
+      }
+      if (object instanceof T.Light) object.dispose();
+    });
+    const textures = new Set<T.Texture>();
+    for (const material of materials) {
+      for (const value of Object.values(material)) {
+        if (value instanceof T.Texture) textures.add(value);
+      }
+    }
+    for (const resource of [...geometries, ...materials, ...textures]) {
+      resource.dispose();
+    }
+  }
+
   return {
     scene,
     camera,
@@ -640,6 +672,7 @@ export function buildScene(
     bulbOnScreen,
     resize,
     applyStudio,
+    dispose,
     get light() {
       return lightLevel;
     },

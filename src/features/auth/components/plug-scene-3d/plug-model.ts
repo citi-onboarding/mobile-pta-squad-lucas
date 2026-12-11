@@ -271,6 +271,8 @@ function facets(
 /**
  * The web's hand-made studio for the PBR reflections: a dark room with
  * softboxes, prefiltered once. Without it the chrome pins read black.
+ * Returns the render target: its `texture` is the reflections, and its
+ * owner disposes it when the scene goes away.
  */
 export function createStudio(renderer: T.WebGLRenderer) {
   const room = new T.Scene();
@@ -311,7 +313,9 @@ export function createStudio(renderer: T.WebGLRenderer) {
   generator.dispose();
   box.dispose();
   panels.forEach((material) => material.dispose());
-  return target.texture;
+  // The render target, not only its texture: disposing it frees the
+  // framebuffer too.
+  return target;
 }
 
 function createMaterials(envMap: T.Texture | null) {

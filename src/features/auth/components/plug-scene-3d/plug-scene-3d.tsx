@@ -183,9 +183,16 @@ export function PlugScene3D({
   }, [following]);
 
   const frame = useRef<number | null>(null);
+  // What the GL context made, released when the scene leaves the screen:
+  // each sign-in, lock screen or sign-out cycle would otherwise keep its
+  // renderer, reflections and scene on the GPU.
+  const release = useRef<(() => void) | null>(null);
   useEffect(
     () => () => {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
+      release.current?.();
+      release.current = null;
     },
     [],
   );
@@ -236,14 +243,23 @@ export function PlugScene3D({
     renderer.shadowMap.type = T.PCFShadowMap;
     // The plug's reflections, prefiltered once. Without them the chrome reads
     // dark, but the scene still runs.
-    let studio: T.Texture | null = null;
+    let studio: T.WebGLRenderTarget | null = null;
     try {
       studio = createStudio(renderer);
     } catch {
       // The scene runs without reflections.
     }
+    release.current = () => {
+      studio?.dispose();
+      renderer.dispose();
+    };
     const built = takeScene(w, h);
-    built.applyStudio(studio);
+    release.current = () => {
+      built.dispose();
+      studio?.dispose();
+      renderer.dispose();
+    };
+    built.applyStudio(studio?.texture ?? null);
     const started = Date.now();
 
     const draw = () => {
