@@ -22,7 +22,7 @@ Give the first screen of the manager app the web portal's story (a plug going in
 - Pulse fix seen on the A34: at the end of the pulse the curve answered `null` and the loop died; the position is clamped and a `null` keeps the last place (`placePulse`).
 - Early build: the scene's geometry is built right after the bundle loads, unless the device holds a stored session (then it builds on mount if the sign-in does appear). The preview's logs, timing marks and the measuring `compile` were removed; the one `console.warn` left has no prefix.
 - Shell: `setStatusIcons` (light icons, native) called by the app shell; `src/app/+html.tsx` sets the page title and the navy page background from the tokens; `Icon` gained `mail`, `lock`, `eye` and `eyeOff`; the scene colours are tokens.
-- Native: `expo-gl` 57.0.5, `expo-sensors` 57.0.3, `three` 0.187.0 and `@types/three` 0.187.0 (exact), `ios.infoPlist.NSMotionUsageDescription` in Portuguese. `jest.config.js` transforms `three`; `test/setup.ts` fakes `expo-gl` and `expo-sensors`.
+- Native: `expo-gl` 57.0.5, `expo-sensors` 57.0.3, `three` 0.187.0 and `@types/three` 0.187.0 (exact), `ios.infoPlist.NSMotionUsageDescription` in Portuguese. `jest.config.js` transforms `three` with ESM-to-CommonJS only (the full preset made the first test of a suite exceed the timeout on CI's cold cache) and raises `testTimeout` to 60s for that cold first test; `test/setup.ts` fakes `expo-gl` and `expo-sensors`.
 
 ## Resulting behavior
 
