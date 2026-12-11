@@ -83,9 +83,8 @@ function ManagerScreens({
 }: ManagerScreensProps) {
   const { state, signingIn, signIn, retry, unlock, unlocking, switchAccount } =
     useManagerSession();
-  // The reader opens by itself when the lock screen appears, except right
-  // after "Sair", where it waits for the button.
-  const askNow = state.status === "locked" && state.askNow;
+  // The reader opens by itself when the lock screen appears.
+  const askNow = state.status === "locked";
   useEffect(() => {
     if (askNow) void unlock();
   }, [askNow, unlock]);

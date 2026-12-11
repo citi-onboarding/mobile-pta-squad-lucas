@@ -21,3 +21,8 @@ export {
   setSessionGate,
   type SessionGate,
 } from "./gate";
+export {
+  isPrivacyCoverUp,
+  onPrivacyCoverChange,
+  setPrivacyCover,
+} from "./privacy-cover";

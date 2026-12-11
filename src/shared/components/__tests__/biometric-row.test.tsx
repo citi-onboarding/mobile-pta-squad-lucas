@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { mockFetch } from "@test/mocks/http";
 import { screen, userEvent, waitFor } from "@test/render";
 import {
@@ -59,6 +60,27 @@ function iconStroke() {
   return found;
 }
 
+/** The device storage refuses to write the unlock choice (a full disk). */
+function failSavingTheChoice() {
+  const storage = jest.mocked(AsyncStorage);
+  const previous = storage.setItem.getMockImplementation();
+  storage.setItem.mockImplementation((key, value) =>
+    key === "preferences:biometric-unlock"
+      ? Promise.reject(new Error("No space left on device"))
+      : (previous?.(key, value) ?? Promise.resolve()),
+  );
+  restoreStorage = () => {
+    if (previous) storage.setItem.mockImplementation(previous);
+  };
+}
+
+let restoreStorage: (() => void) | null = null;
+
+afterEach(() => {
+  restoreStorage?.();
+  restoreStorage = null;
+});
+
 beforeEach(() => {
   reader.hasHardwareAsync.mockResolvedValue(false);
   reader.isEnrolledAsync.mockResolvedValue(false);
@@ -116,6 +138,38 @@ describe("Fingerprint unlock switch on the profile card", () => {
     ).toBeOnTheScreen();
     expect(await unlockSwitch()).not.toBeChecked();
     expect(await unlockChoice.isOn()).toBe(false);
+  });
+
+  it("stays off and says so when the choice cannot be saved", async () => {
+    withReader({ success: true });
+    await openCard();
+    failSavingTheChoice();
+
+    const toggle = await unlockSwitch();
+    await userEvent.press(toggle);
+
+    expect(
+      await screen.findByText("Não foi possível salvar a escolha."),
+    ).toBeOnTheScreen();
+    expect(toggle).not.toBeChecked();
+    expect(await unlockChoice.isOn()).toBe(false);
+  });
+
+  it("stays on and says so when turning it off cannot be saved", async () => {
+    withReader({ success: true });
+    await unlockChoice.set(true);
+    await openCard();
+    const toggle = await unlockSwitch();
+    await waitFor(() => expect(toggle).toBeChecked());
+    failSavingTheChoice();
+
+    await userEvent.press(toggle);
+
+    expect(
+      await screen.findByText("Não foi possível salvar a escolha."),
+    ).toBeOnTheScreen();
+    expect(toggle).toBeChecked();
+    expect(await unlockChoice.isOn()).toBe(true);
   });
 
   it("turns off without asking for the fingerprint", async () => {

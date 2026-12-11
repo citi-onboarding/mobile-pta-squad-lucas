@@ -34,7 +34,14 @@ The Red, Green and Refactor phases of this change run on their own, under João'
 ## 5. Consolidation
 
 - [x] 5.1 Run `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, `pnpm test:tooling`, `pnpm skills:check`, `pnpm spec:validate`, `pnpm exec jest --maxWorkers=2 --coverage`, `pnpm run doctor` and `pnpm build`
-- [ ] 5.2 Check by hand on the Samsung A34: the reader sheet, the PIN alternative, the lock after 30 seconds, "Sair" that locks, "Entrar com outra conta", the first frames of the scene on the lock screen, the white icon in the dark theme, and the iOS Face ID prompt (João)
+- [ ] 5.2 Check by hand on the Samsung A34: the reader sheet, the PIN alternative, the lock after 30 seconds, "Sair" that ends the session with the unlock on, the privacy cover in the app switcher, "Entrar com outra conta", the first frames of the scene on the lock screen, the white icon in the dark theme, and the iOS Face ID prompt (João)
 - [x] 5.3 Write `docs/changes/biometric-unlock.md` from `docs/templates/change.md` and index it
 - [x] 5.4 Write ADR-0006 for the fingerprint unlock and index it
 - [ ] 5.5 Obtain explicit confirmation immediately before archiving
+
+## 6. Review of PR #13 (2026-12-11)
+
+- [x] 6.1 F-01: "Sair" always ends the session (Lucas's decision); the lock after the background checks the session with the server again; the hint on "Sair" is removed from the spec (spec, design, ADR-0006, tests first)
+- [x] 6.2 F-02: privacy cover as soon as the app leaves the foreground with the unlock on, with the choice kept in memory (spec and tests first)
+- [x] 6.3 F-13: the switch moves only after the choice is saved; a failed save keeps it and says "Não foi possível salvar a escolha." (spec and tests first)
+- [x] 6.4 Remove the dead `locksOnExit` state and the `onLocksOnExitChange` prop from `profile-menu.tsx` and `BiometricRow` (the hint is already gone)

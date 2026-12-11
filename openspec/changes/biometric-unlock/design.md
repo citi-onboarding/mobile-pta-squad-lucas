@@ -8,7 +8,7 @@ The session of the manager app lives in `useManagerSession` (state `checking`, `
 
 - A lock that the manager chooses, that never keeps a password, and that cannot show the home before the owner is confirmed.
 - A lock screen on the same `SignInForm` element as the sign-in, so the scene is not remounted when the fingerprint is accepted and the connection plays from it.
-- Tests that run the lock, the relock and the "Sair" that locks through the real routes, with only the reader and the app state faked.
+- Tests that run the lock, the relock, the privacy cover and "Sair" through the real routes, with only the reader and the app state faked.
 
 **Non-Goals:**
 
@@ -19,7 +19,7 @@ The session of the manager app lives in `useManagerSession` (state `checking`, `
 
 ### The lock is a session state, and the credential stays out of the state
 
-`SessionState` gains `locked { user, askNow }`. A locked state carries only the stored identity (for the first name). The stored session and the server's check are held in a ref (`pendingCheck`) until the owner is confirmed; the screen state never holds the credential while locked, so a render of the lock screen cannot hand it to a screen. The lock is applied when the app opens (`restore` with `canLock`), when it returns after 30 s (the `AppState` listener) and when "Sair" is chosen with the unlock on.
+`SessionState` gains `locked { user }`. A locked state carries only the stored identity (for the first name). The stored session and the server's check are held in a ref (`pendingCheck`) until the owner is confirmed; the screen state never holds the credential while locked, so a render of the lock screen cannot hand it to a screen. The lock is applied when the app opens (`restore` with `canLock`), when it returns after 30 s (the `AppState` listener) and when "Sair" is chosen with the unlock on.
 
 - Rejected: an overlay above the home. The home would stay mounted (its queries running, its content in the accessibility tree) behind the cover.
 
@@ -36,29 +36,33 @@ The Início route stops being lazy (`options={{ lazy: false }}` on its `Tabs.Scr
 
 `signOutCount` becomes a generation, bumped by every sign-out and every `lock()`, and read when a check starts (`restore` reads it first, so a retry that was already loading the session is also old) and again in `applyResult`. A check that began before the lock is ignored when it answers. Without it, a "Tentar novamente" pending while "Sair" locked the app put `signedIn` back and showed the home with no fingerprint.
 
-### "Sair" says it locks
+### "Sair" carries no hint
 
-With the unlock on the label "Sair" no longer says what happens, so the item carries an accessibility hint ("O app fica bloqueado e abre com a digital"), shown only while the unlock is on and the reader is ready. The visible label stays "Sair" (João's decision of 10/12).
+"Sair" always ends the session, so its label says what happens and it carries no accessibility hint. The hint "O app fica bloqueado e abre com a digital" of the first version was removed with the decision below.
 
 ### The check runs behind the lock
 
 The server's check starts when the lock appears, not when the fingerprint is accepted, so an accepted fingerprint finds the answer (or waits for it). A refused session (`401`, or a role that is not manager) is applied at once: the sign-in with the notice, with no fingerprint needed, and `pendingCheck` is cleared so a fingerprint accepted later finds nothing to open. Any other failure is applied when the owner is confirmed, as a restore without the lock does.
 
-### The reader opens by itself, except after "Sair"
+### The reader opens by itself
 
-`askNow` is true when the app opens or returns from the background, so the reader appears with the lock screen. After "Sair" it is false: asking right after the manager chose to leave would be absurd; the button, or the next opening, asks. The auto-ask lives in the manager screen (an effect on `askNow`), and `unlock` ignores a second call while a reader prompt is open.
+The lock screen only appears when the app opens or returns from the background, so the reader always opens with it. The auto-ask lives in the manager screen (an effect on the `locked` status), and `unlock` ignores a second call while a reader prompt is open. The `askNow` flag of the first version, false only after a "Sair" that locked, went with that behavior.
 
 ### The phone's PIN is the alternative
 
 `authenticateAsync` is called with `disableDeviceFallback: false`, so the PIN, pattern or password of the phone is accepted when the fingerprint fails or is not recognised. Rejected: an in-app PIN (a second secret to store, forget and reset). A cancel (`user_cancel`, `system_cancel`, `app_cancel`) is told apart from an error because the switch stays silent on a cancel and speaks on an error.
 
-### "Sair" locks while the unlock is on (decision of João, 10/12)
+### "Sair" always ends the session (decided by Lucas, PO, 2026-12-11)
 
-The app exists only for the manager level, so "Sair" does not need to forget her: it locks, keeps the session on the phone and on the server and shows the lock screen, and "Entrar com outra conta" is the full sign-out. With the unlock off "Sair" is the full sign-out, as it always was. Rejected: keeping "Sair" as a full sign-out (the next opening would ask for the password again, which defeats the unlock, and the app has no other way to leave a session than the lock screen's button).
+"Sair" on the profile card always runs the full sign-out: the server is told, the stored session and the cached data are removed and the sign-in is shown, with the switch on or off. The fingerprint lock is only for opening the app and for returning from the background. The first version (João, 2026-12-10) locked on "Sair" with the unlock on; the review of PR #13 found that it left the token valid on the server and on the phone and the offline copies on disk after the manager chose to leave, and Lucas decided on 2026-12-11 that "Sair" ends the session. "Entrar com outra conta" on the lock screen stays the way to leave a locked session.
 
-### Locking after the background needs no new check
+### Locking after the background checks the session again
 
-On return after 30 s the open session is already verified, so the lock is built with a check that is already answered (`{ me: user }`) and a fingerprint opens the home without a request. The background time is stamped when the app goes to the background and read on `active`.
+On return after 30 s the lock runs the same check as a cold start (`/auth/me` behind the lock), so a session revoked while the app was away goes to the sign-in at once and a fingerprint accepted later opens nothing. The first version reused the identity it already had (`{ me: user }`) and sent no request; it was dropped with the review of 2026-12-11. The time away is stamped when the app first leaves the foreground (`inactive` or `background`) and read on `active`.
+
+### A privacy cover outside the foreground
+
+With the unlock on, the moment `AppState` leaves `active` (`inactive` for the app switcher, or `background`) the session hook raises a privacy cover (`src/services/session/privacy-cover.ts`), and `AppFrame` draws an opaque view in the `frame` token over everything and takes the content out of the accessibility tree. The system's app switcher snapshot and the first frames after returning show the cover, not revenue or customers. There is no time to read the storage at that moment, so `biometricPreference` keeps the last choice read or saved in memory (`isOnNow`), and the hook reads it on mount. Back before 30 s, the cover goes; after 30 s or more, the lock screen comes and the cover goes once the gate is closed (a layout effect), so no frame shows the session between the two. Rejected: drawing the cover only in the home (the other tabs would show), and the native `FLAG_SECURE` (a new native build, and it also blocks the manager's own screenshots).
 
 ### The preference belongs to the device
 

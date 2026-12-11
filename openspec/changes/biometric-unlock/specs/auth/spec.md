@@ -2,16 +2,16 @@
 
 ### Requirement: Sign-out
 
-Choosing "Sair" SHALL, while the fingerprint unlock is off or the device has no reader with something enrolled, ask the server to end the session with the stored credential and SHALL always remove the stored credential and identity and show the sign-in form, whether the server confirms, rejects or cannot be reached. While the fingerprint unlock is on and the reader is ready, choosing "Sair" SHALL instead lock the app: the stored session MUST stay on the device and on the server, no request MUST be sent, and the lock screen SHALL be shown without opening the reader at once, so that the next opening or the lock screen's own button asks for the fingerprint. Going back after signing out or locking MUST NOT reveal the home.
+Choosing "Sair" SHALL always end the session, whether the fingerprint unlock is on or off and whether the device has a reader: it SHALL ask the server to end the session with the stored credential and SHALL always remove the stored credential, the identity and the cached data and show the sign-in form, whether the server confirms, rejects or cannot be reached. "Sair" MUST NOT lock the app and MUST NOT turn the fingerprint unlock off. Going back after signing out MUST NOT reveal the home.
 
 #### Scenario: Server confirms
 
-- **WHEN** the manager chooses "Sair" with the fingerprint unlock off and the server answers `204`
+- **WHEN** the manager chooses "Sair" and the server answers `204`
 - **THEN** the stored credential and identity are removed and the sign-in form is shown
 
 #### Scenario: No connectivity
 
-- **WHEN** the manager chooses "Sair" with the fingerprint unlock off and the request cannot reach the server
+- **WHEN** the manager chooses "Sair" and the request cannot reach the server
 - **THEN** the stored credential and identity are still removed and the sign-in form is shown
 
 #### Scenario: Back after sign-out
@@ -19,15 +19,10 @@ Choosing "Sair" SHALL, while the fingerprint unlock is off or the device has no 
 - **WHEN** the manager signs out and then uses the system back action
 - **THEN** the home is not shown again
 
-#### Scenario: "Sair" locks while the fingerprint unlock is on
+#### Scenario: "Sair" ends the session while the fingerprint unlock is on
 
 - **WHEN** the manager chooses "Sair" with the fingerprint unlock on and the reader ready
-- **THEN** the lock screen is shown with the manager's first name and without the e-mail and password fields, the fingerprint is not asked yet, no sign-out request is sent and the stored session is kept
-
-#### Scenario: Unlocking after "Sair"
-
-- **WHEN** the lock screen shown after "Sair" is open and the manager chooses "Desbloquear com digital" and the fingerprint is accepted
-- **THEN** the home is shown again for the same session
+- **THEN** the sign-out request is sent, the stored credential, the identity and the cached data are removed, the sign-in form is shown with the e-mail and password fields, the lock screen is not shown and the reader is not asked
 
 ### Requirement: Session restore
 
@@ -89,7 +84,7 @@ While a check started by "Tentar novamente" is pending, the home SHALL stay, the
 
 ### Requirement: Fingerprint unlock switch
 
-On Android and iOS, the profile card SHALL show a switch named "Desbloqueio por digital" when, and only when, the device has a fingerprint or face reader with at least one fingerprint or face enrolled. The switch MUST NOT be shown on web, on a device without a reader, or on a device where nothing is enrolled. It SHALL start off. Turning it on SHALL ask for the reader at once and SHALL turn on only if the reader accepts the owner. If the owner cancels the reader, the switch MUST stay off and no message MUST be shown. If the reader fails for any other reason, the switch MUST stay off and "Não foi possível confirmar a digital." SHALL be shown next to it, announced to assistive technologies. Turning it off MUST NOT ask for the reader. The choice SHALL be kept on the device, and MUST survive closing the app, "Sair" and the full sign-out; it belongs to the device, not to a session. The switch MUST expose the role of a switch, its name and whether it is on, and its fingerprint icon MUST be legible in the light and in the dark theme.
+On Android and iOS, the profile card SHALL show a switch named "Desbloqueio por digital" when, and only when, the device has a fingerprint or face reader with at least one fingerprint or face enrolled. The switch MUST NOT be shown on web, on a device without a reader, or on a device where nothing is enrolled. It SHALL start off. Turning it on SHALL ask for the reader at once and SHALL turn on only if the reader accepts the owner. If the owner cancels the reader, the switch MUST stay off and no message MUST be shown. If the reader fails for any other reason, the switch MUST stay off and "Não foi possível confirmar a digital." SHALL be shown next to it, announced to assistive technologies. Turning it off MUST NOT ask for the reader. The choice SHALL be kept on the device, and MUST survive closing the app and every sign-out; it belongs to the device, not to a session. The switch SHALL change only after the choice is saved on the device: if saving fails, the switch MUST keep its previous position and "Não foi possível salvar a escolha." SHALL be shown next to it, announced to assistive technologies. "Sair" MUST NOT carry an accessibility hint about the fingerprint, since it always ends the session. The switch MUST expose the role of a switch, its name and whether it is on, and its fingerprint icon MUST be legible in the light and in the dark theme.
 
 #### Scenario: Not offered without a ready reader
 
@@ -121,6 +116,16 @@ On Android and iOS, the profile card SHALL show a switch named "Desbloqueio por 
 - **WHEN** the switch is on and the manager turns it off
 - **THEN** the reader is not asked, the switch is off and the choice is kept
 
+#### Scenario: A choice that cannot be saved keeps the switch off
+
+- **WHEN** the manager turns the switch on, the reader accepts and saving the choice on the device fails
+- **THEN** the switch is off and "Não foi possível salvar a escolha." is shown
+
+#### Scenario: "Sair" carries no fingerprint hint
+
+- **WHEN** the profile card is opened with the unlock on and a ready reader
+- **THEN** "Sair" has no accessibility hint
+
 #### Scenario: The choice survives the full sign-out
 
 - **WHEN** the switch is on and the manager ends the session with "Entrar com outra conta"
@@ -133,7 +138,7 @@ On Android and iOS, the profile card SHALL show a switch named "Desbloqueio por 
 
 ### Requirement: Fingerprint lock screen
 
-While the fingerprint unlock is on and the device still has a reader with something enrolled, opening the app with a stored session SHALL show a lock screen instead of the home, over the sign-in's scene, and nothing of the session's content MUST be shown until the owner is confirmed. The lock screen SHALL show "Olá, <first name>" with the first name of the stored identity, the text "Toque no sensor para entrar.", a button "Desbloquear com digital" and a button "Entrar com outra conta", and MUST NOT show the e-mail and password fields. The reader SHALL open by itself when the lock screen appears (except right after "Sair"). The phone's own PIN, pattern or password MUST be accepted as an alternative to the fingerprint. When the owner is confirmed, the connection of a sign-in SHALL play and the home SHALL be shown with the identity the server returns. If the owner cancels or the reader fails, the lock screen MUST stay and "Desbloquear com digital" SHALL ask again. The server's check of the stored session SHALL run behind the lock screen. If the server refuses the session (`401`) or says the role is no longer manager, the sign-in form SHALL be shown at once, with "Sua sessão expirou. Entre novamente." or "Este app é exclusivo para a gerência.", without waiting for the fingerprint, and a fingerprint accepted afterwards MUST NOT open anything. If the server cannot be reached, a confirmed owner SHALL see the home with the stored identity and the notice that session restore describes. The app MUST NOT lock when the unlock is off, or when the device has no reader or nothing enrolled. No password MUST be stored or read for the fingerprint: it only decides whether the stored session is shown.
+While the fingerprint unlock is on and the device still has a reader with something enrolled, opening the app with a stored session SHALL show a lock screen instead of the home, over the sign-in's scene, and nothing of the session's content MUST be shown until the owner is confirmed. The lock screen SHALL show "Olá, <first name>" with the first name of the stored identity, the text "Toque no sensor para entrar.", a button "Desbloquear com digital" and a button "Entrar com outra conta", and MUST NOT show the e-mail and password fields. The reader SHALL open by itself when the lock screen appears. The phone's own PIN, pattern or password MUST be accepted as an alternative to the fingerprint. When the owner is confirmed, the connection of a sign-in SHALL play and the home SHALL be shown with the identity the server returns. If the owner cancels or the reader fails, the lock screen MUST stay and "Desbloquear com digital" SHALL ask again. The server's check of the stored session SHALL run behind the lock screen. If the server refuses the session (`401`) or says the role is no longer manager, the sign-in form SHALL be shown at once, with "Sua sessão expirou. Entre novamente." or "Este app é exclusivo para a gerência.", without waiting for the fingerprint, and a fingerprint accepted afterwards MUST NOT open anything. If the server cannot be reached, a confirmed owner SHALL see the home with the stored identity and the notice that session restore describes. The app MUST NOT lock when the unlock is off, or when the device has no reader or nothing enrolled. No password MUST be stored or read for the fingerprint: it only decides whether the stored session is shown.
 
 #### Scenario: The lock screen replaces the home
 
@@ -197,7 +202,7 @@ While the fingerprint unlock is on and the device still has a reader with someth
 
 ### Requirement: Lock after the background
 
-While the fingerprint unlock is on, the reader is ready and a session is open, the app SHALL show the lock screen again when it returns to the foreground after 30 seconds or more in the background, and the reader SHALL open by itself. It MUST NOT lock when it returns before 30 seconds, when the unlock is off, or when the reader is no longer ready. A confirmed owner SHALL see the home again for the same session, without a new sign-in.
+While the fingerprint unlock is on, the reader is ready and a session is open, the app SHALL show the lock screen again when it returns to the foreground after 30 seconds or more in the background, and the reader SHALL open by itself. The server's check of the stored session SHALL run again behind that lock screen, with the outcomes the "Fingerprint lock screen" requirement describes. It MUST NOT lock when it returns before 30 seconds, when the unlock is off, or when the reader is no longer ready. A confirmed owner SHALL see the home again for the same session, without a new sign-in.
 
 #### Scenario: A short trip to the background keeps the session open
 
@@ -212,12 +217,41 @@ While the fingerprint unlock is on, the reader is ready and a session is open, t
 #### Scenario: The owner unlocks after a long trip
 
 - **WHEN** the lock screen shown after a long trip is open and the reader accepts
-- **THEN** the home is shown again for the same session
+- **THEN** the session is checked with the server again and the home is shown again for the same session
 
 #### Scenario: No lock while the unlock is off
 
 - **WHEN** the unlock is off and the app returns after 35 seconds in the background
 - **THEN** the home is still shown and the reader was not asked
+
+### Requirement: Privacy cover outside the foreground
+
+While the fingerprint unlock is on and a session is open, the app SHALL cover its content with an opaque cover in the theme's colors as soon as it stops being in the foreground (inactive, as in the app switcher, or in the background), so that neither the system's app switcher snapshot nor the first frames after returning show the session's content. While the cover is up, the content MUST NOT be reachable by assistive technologies. When the app returns before 30 seconds, the cover SHALL go away and the same screen SHALL be shown; after 30 seconds or more, the lock screen SHALL be shown instead. The app MUST NOT show the cover while the unlock is off.
+
+#### Scenario: The content is covered in the background
+
+- **WHEN** the home is shown with the unlock on and the app goes to the background
+- **THEN** the cover is shown and the home's content is not on screen nor reachable by a screen reader
+
+#### Scenario: The content is covered while inactive
+
+- **WHEN** the home is shown with the unlock on and the app becomes inactive
+- **THEN** the cover is shown and the home's content is not on screen
+
+#### Scenario: A short trip brings the content back
+
+- **WHEN** the app returns to the foreground 20 seconds after the cover was shown
+- **THEN** the cover is gone and the home is shown again
+
+#### Scenario: A long trip shows the lock screen
+
+- **WHEN** the app returns to the foreground 35 seconds after the cover was shown
+- **THEN** the lock screen is shown and the home is not
+
+#### Scenario: No cover while the unlock is off
+
+- **WHEN** the home is shown with the unlock off and the app goes to the background
+- **THEN** no cover is shown
 
 ### Requirement: Another account from the lock screen
 
@@ -249,7 +283,7 @@ The iOS build MUST declare, in Portuguese, why the app uses Face ID: "Permitir q
 
 ### Requirement: The lock covers every tab
 
-While the session is not confirmed (the check is pending, the lock screen is up or nobody is signed in), the app SHALL show the content of no tab and SHALL NOT show the frame (header and tab bar); it SHALL go to the Início route, where the lock screen or the sign-in is. This holds whichever tab was open when the lock came (after the background or after "Sair") and whichever route the app was opened on (a link into Risco or Avisos). The app MUST NOT restore the route a link asked for after the owner is confirmed: it shows Início. A check of the session that started before the lock came MUST be ignored when it answers, so that it never opens the session again without the fingerprint.
+While the session is not confirmed (the check is pending, the lock screen is up or nobody is signed in), the app SHALL show the content of no tab and SHALL NOT show the frame (header and tab bar); it SHALL go to the Início route, where the lock screen or the sign-in is. This holds whichever tab was open when the lock came after the background and whichever route the app was opened on (a link into Risco or Avisos). The app MUST NOT restore the route a link asked for after the owner is confirmed: it shows Início. A check of the session that started before the lock came MUST be ignored when it answers, so that it never opens the session again without the fingerprint.
 
 #### Scenario: A lock that comes while Risco is open
 
@@ -276,21 +310,7 @@ While the session is not confirmed (the check is pending, the lock screen is up 
 - **WHEN** the app opened on the route of Risco is locked and the reader accepts
 - **THEN** the home (Início) is shown, not Risco
 
-#### Scenario: A pending retry answers after "Sair" locked the app
+#### Scenario: A pending retry answers after a lock
 
-- **WHEN** the notice "Não foi possível verificar sua sessão." is shown, the manager chooses "Tentar novamente" and then "Sair" with the unlock on, and the server accepts the pending check afterwards
+- **WHEN** the notice "Não foi possível verificar sua sessão." is shown, the manager chooses "Tentar novamente", the app locks after 35 seconds in the background with the unlock on, and the server accepts the pending retry afterwards
 - **THEN** the lock screen stays and the home is not shown until the fingerprint is accepted
-
-### Requirement: "Sair" announces the lock
-
-While the fingerprint unlock is on and the reader is ready, "Sair" on the profile card SHALL carry an accessibility hint saying that the app stays locked and opens with the fingerprint. With the unlock off, or with no ready reader, it MUST carry no such hint.
-
-#### Scenario: Hint with the unlock on
-
-- **WHEN** the profile card is opened with the unlock on and a ready reader
-- **THEN** "Sair" has a hint saying that the app stays locked and opens with the fingerprint
-
-#### Scenario: No hint with the unlock off
-
-- **WHEN** the profile card is opened with the unlock off
-- **THEN** "Sair" has no hint

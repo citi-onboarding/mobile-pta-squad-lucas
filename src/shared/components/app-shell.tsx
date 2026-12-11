@@ -11,7 +11,12 @@ import {
 } from "react";
 import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
 
-import { getSessionGate, onSessionGateChange } from "@/services/session";
+import {
+  getSessionGate,
+  isPrivacyCoverUp,
+  onPrivacyCoverChange,
+  onSessionGateChange,
+} from "@/services/session";
 import { setStatusIcons, setSystemButtons } from "@/services/system-bars";
 import {
   duration,
@@ -125,6 +130,9 @@ function FrameBody({ children }: { children: ReactNode }) {
   }, []);
 
   const [overlay, setOverlay] = useState<ReactNode>(null);
+  // Out of the foreground with the fingerprint unlock on: an opaque cover
+  // over everything, and the content out of reach of screen readers.
+  const covered = useSyncExternalStore(onPrivacyCoverChange, isPrivacyCoverUp);
 
   const on = frame !== null;
   const { theme } = useTheme();
@@ -157,7 +165,12 @@ function FrameBody({ children }: { children: ReactNode }) {
           {/* Signed in, the app is a phone-wide column: on a tablet or the
               web it stays centered instead of stretching. Always mounted, so
               the navigator never remounts. */}
-          <View style={on ? column : fill}>
+          <View
+            style={on ? column : fill}
+            accessibilityElementsHidden={covered}
+            importantForAccessibility={covered ? "no-hide-descendants" : "auto"}
+            aria-hidden={covered}
+          >
             {frame ? (
               <Animated.View style={{ opacity: appear }}>
                 <FrameHeader
@@ -187,6 +200,13 @@ function FrameBody({ children }: { children: ReactNode }) {
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               {overlay}
             </View>
+          ) : null}
+          {covered ? (
+            <View
+              testID="privacy-cover"
+              className="bg-frame"
+              style={StyleSheet.absoluteFill}
+            />
           ) : null}
         </ThemeScope>
       </OverlayContext.Provider>

@@ -7,7 +7,6 @@ import {
   openProfileCard,
   seedSession,
   serve,
-  signOutFromProfileCard,
 } from "@test/signed-in-app";
 import { unlockChoice } from "@test/biometric-unlock";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -163,7 +162,7 @@ describe("A cold deep link meets the lock", () => {
 });
 
 describe("A pending check never reopens a locked session", () => {
-  it("keeps the lock when 'Tentar novamente' answers after 'Sair'", async () => {
+  it("keeps the lock when 'Tentar novamente' answers after a lock from the background", async () => {
     await seedSession();
     withReader(waiting());
     let releaseMe: (() => void) | null = null;
@@ -172,13 +171,21 @@ describe("A pending check never reopens a locked session", () => {
       "/api/v1/auth/me": async () => {
         meCalls += 1;
         if (meCalls === 1) throw new TypeError("Network request failed");
-        await new Promise<void>((resolve) => {
-          releaseMe = resolve;
-        });
-        return me();
+        if (meCalls === 2) {
+          await new Promise<void>((resolve) => {
+            releaseMe = resolve;
+          });
+          return me();
+        }
+        // The check behind the lock never answers.
+        return new Promise<never>(() => undefined);
       },
       "/api/v1/churn-risk": list,
     });
+    const onChange = captureAppState();
+    jest.useFakeTimers({ advanceTimers: true });
+    const start = new Date(2026, 11, 10, 9, 0).getTime();
+    jest.setSystemTime(start);
 
     await openApp();
     const retry = await screen.findByRole("button", {
@@ -187,12 +194,13 @@ describe("A pending check never reopens a locked session", () => {
     // Turned on from the card while the notice was up.
     await unlockChoice.set(true);
     await userEvent.press(retry);
-    await signOutFromProfileCard();
+    await act(async () => onChange("background"));
+    jest.setSystemTime(start + 35 * 1000);
+    await act(async () => onChange("active"));
     expect(await screen.findByText(LOCK_TEXT)).toBeOnTheScreen();
 
     await act(async () => releaseMe?.());
     // The retry holds its answer for at least 600 ms before applying it.
-    // The real routes run under fake timers (expo-router/testing-library).
     await act(async () => {
       await jest.advanceTimersByTimeAsync(800);
     });
@@ -204,8 +212,8 @@ describe("A pending check never reopens a locked session", () => {
   });
 });
 
-describe("'Sair' says what it does", () => {
-  it("warns that the app stays locked and opens with the fingerprint when the unlock is on", async () => {
+describe("'Sair' always ends the session", () => {
+  it("carries no fingerprint hint even when the unlock is on", async () => {
     await seedSession();
     await unlockChoice.set(true);
     withReader(Promise.resolve({ success: true }));
@@ -216,10 +224,9 @@ describe("'Sair' says what it does", () => {
     await openProfileCard();
 
     const out = await screen.findByRole("button", { name: "Sair" });
-    await waitFor(() =>
-      expect(out.props.accessibilityHint).toMatch(/bloquead/i),
-    );
-    expect(out.props.accessibilityHint).toMatch(/digital/i);
+    await screen.findByRole("switch", { name: "Desbloqueio por digital" });
+    await act(async () => undefined);
+    expect(out.props.accessibilityHint).toBeUndefined();
   });
 
   it("has no hint while the unlock is off", async () => {

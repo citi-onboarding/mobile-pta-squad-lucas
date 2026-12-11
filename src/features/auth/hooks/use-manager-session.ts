@@ -15,6 +15,7 @@ import {
   onSessionRejected,
   onSignOutRequested,
   sessionStore,
+  setPrivacyCover,
   setSessionGate,
   type SessionUser,
   type StoredSession,
@@ -31,8 +32,7 @@ export type SessionState =
   | { status: "signedOut"; notice: string | null }
   // A stored session waiting for the fingerprint: the credential stays out of
   // the state until the owner is confirmed.
-  // `askNow`: the reader opens by itself; not right after "Sair".
-  | { status: "locked"; user: SessionUser; askNow: boolean }
+  | { status: "locked"; user: SessionUser }
   | {
       status: "signedIn";
       credential: string;
@@ -121,8 +121,23 @@ export function useManagerSession() {
   const confirmed = state.status === "signedIn";
   useLayoutEffect(() => {
     setSessionGate(confirmed ? "open" : "closed");
+    // The lock screen or the sign-in shows nothing of the session: the
+    // privacy cover goes once they are in place.
+    if (!confirmed) setPrivacyCover(false);
   }, [confirmed]);
-  useLayoutEffect(() => () => setSessionGate("open"), []);
+  useLayoutEffect(
+    () => () => {
+      setSessionGate("open");
+      setPrivacyCover(false);
+    },
+    [],
+  );
+
+  // The cover goes up the moment the app leaves the foreground, when there is
+  // no time to read the storage: the choice is learned now.
+  useEffect(() => {
+    void biometricPreference.read();
+  }, []);
 
   // A session started (sign-in, or a stored one restored, verified or not):
   // the tabs that were mounted before it read their data now. A retry of the
@@ -220,14 +235,14 @@ export function useManagerSession() {
 
   // Shows the lock screen for `stored`; the check runs behind it.
   const lock = useCallback(
-    (stored: StoredSession, checked?: Promise<Checked>, askNow = true) => {
+    (stored: StoredSession) => {
       // Whatever was being checked before this lock is old: it is ignored.
       generation.current += 1;
       const startedAt = generation.current;
-      const result = checked ?? check(stored);
+      const result = check(stored);
       const pending: Pending = { stored, startedAt, check: result };
       pendingCheck.current = pending;
-      setState({ status: "locked", user: stored.user, askNow });
+      setState({ status: "locked", user: stored.user });
       // A session the server refuses never asks for the fingerprint.
       void result.then(async (outcome) => {
         if (pendingCheck.current !== pending) return;
@@ -275,24 +290,38 @@ export function useManagerSession() {
     void restore(undefined, true);
   }, [restore]);
 
-  // Back from the background after a while, an open session locks again.
+  // Out of the foreground (app switcher or background), an open session is
+  // covered at once; back after a while, it locks again and is checked anew.
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "background") {
-        backgroundAt.current = Date.now();
+      if (next !== "active") {
+        backgroundAt.current ??= Date.now();
+        if (
+          currentState.current.status === "signedIn" &&
+          biometricPreference.isOnNow()
+        )
+          setPrivacyCover(true);
         return;
       }
-      if (next !== "active") return;
       const away = backgroundAt.current;
       backgroundAt.current = null;
-      if (away === null || Date.now() - away < LOCK_AFTER_MS) return;
       const current = currentState.current;
-      if (current.status !== "signedIn") return;
+      if (
+        away === null ||
+        Date.now() - away < LOCK_AFTER_MS ||
+        current.status !== "signedIn"
+      ) {
+        setPrivacyCover(false);
+        return;
+      }
       const stored = storedFrom(current);
       void canAskFingerprint().then((available) => {
-        if (!available || currentState.current.status !== "signedIn") return;
-        // Already verified: opening it needs only the fingerprint.
-        lock(stored, Promise.resolve({ me: stored.user }));
+        // Locking takes the cover away once the lock screen is in place.
+        if (available && currentState.current.status === "signedIn") {
+          lock(stored);
+          return;
+        }
+        setPrivacyCover(false);
       });
     });
     return () => subscription.remove();
@@ -367,30 +396,15 @@ export function useManagerSession() {
     announceSignedOut();
   }, []);
 
-  // "Sair" on the profile card. With the fingerprint unlock on, the session
-  // stays and the lock screen opens: the app is for the manager alone, and the
-  // next opening asks only for the fingerprint. Otherwise it ends the session.
-  const signOut = useCallback(async () => {
-    if (signOutPending.current) return;
-    const current = currentState.current;
-    if (current.status === "signedIn" && (await canAskFingerprint())) {
-      if (currentState.current !== current) return;
-      const stored = storedFrom(current);
-      // Already verified: opening it needs only the fingerprint.
-      lock(stored, Promise.resolve({ me: stored.user }), false);
-      return;
-    }
-    await endSession();
-  }, [lock, endSession]);
-
   // The profile card asks, from the frame, and waits for this to finish.
-  useEffect(() => onSignOutRequested(signOut), [signOut]);
+  // "Sair" always ends the session, whatever the fingerprint unlock says.
+  useEffect(() => onSignOutRequested(endSession), [endSession]);
 
   return {
     state,
     signingIn,
     signIn,
-    signOut,
+    signOut: endSession,
     retry,
     unlock,
     unlocking: unlockingNow,

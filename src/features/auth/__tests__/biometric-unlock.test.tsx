@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { jsonResponse, mockFetch } from "@test/mocks/http";
 import { act, fireEvent, screen, userEvent, waitFor } from "@test/render";
 import { list, openApp, signOutFromProfileCard } from "@test/signed-in-app";
@@ -16,6 +17,8 @@ const secureStore = jest.requireMock("expo-secure-store") as {
 const reader = jest.mocked(LocalAuthentication);
 
 const STORED_TOKEN = "S".repeat(43);
+/** A cached copy of a query, kept for offline use while signed in. */
+const CACHED_COPY = "offline-data:dashboard:week";
 
 const manager = {
   id: "7c9e6679-7425-40de-944b-e07fc1f90ae7",
@@ -194,8 +197,9 @@ describe("Fingerprint unlock", () => {
     expect(logout).toBeDefined();
   });
 
-  it("locks instead of ending the session on 'Sair' while the unlock is on", async () => {
+  it("ends the session on 'Sair' even while the unlock is on", async () => {
     await seedSession();
+    await AsyncStorage.setItem(CACHED_COPY, JSON.stringify({ data: {} }));
     withReader(Promise.resolve({ success: true }));
     answerSignedInRoutes();
     await openApp();
@@ -204,25 +208,18 @@ describe("Fingerprint unlock", () => {
 
     await signOutFromProfileCard();
 
-    expect(
-      await screen.findByText("Toque no sensor para entrar."),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText("Olá, Fernanda")).toBeOnTheScreen();
-    expect(screen.queryByLabelText("E-mail")).not.toBeOnTheScreen();
-    // Just tapped "Sair": the reader waits for the button or the next opening.
+    expect(await screen.findByLabelText("E-mail")).toBeOnTheScreen();
+    expect(screen.queryByText("Toque no sensor para entrar.")).toBeNull();
     expect(reader.authenticateAsync).not.toHaveBeenCalled();
-    // The session stays on the device and on the server.
-    expect(await sessionStore.load()).not.toBeNull();
+    // The session ends on the server and on the device, cached data included.
     const logout = fetchMock.mock.calls.find(([url]) =>
       String(url).endsWith("/api/v1/auth/logout"),
     );
-    expect(logout).toBeUndefined();
-
-    await userEvent.press(
-      screen.getByRole("button", { name: "Desbloquear com digital" }),
-    );
-
-    await waitFor(expectHome);
+    expect(logout).toBeDefined();
+    expect(await sessionStore.load()).toBeNull();
+    expect(await AsyncStorage.getItem(CACHED_COPY)).toBeNull();
+    // The choice belongs to the device: it stays on.
+    expect(await unlockChoice.isOn()).toBe(true);
   });
 
   it("ends the session on 'Sair' while the unlock is off", async () => {
@@ -429,6 +426,7 @@ describe("Lock after the background, more cases", () => {
     const start = await openHome();
 
     withReader(Promise.resolve({ success: true }));
+    fetchMock.mockResolvedValueOnce(jsonResponse(manager));
     const requests = fetchMock.mock.calls.length;
     await act(async () => onChange("background"));
     jest.setSystemTime(start + 35 * 1000);
@@ -440,7 +438,27 @@ describe("Lock after the background, more cases", () => {
     );
     await waitFor(expectHome);
     expect(screen.queryByText("Toque no sensor para entrar.")).toBeNull();
-    expect(fetchMock.mock.calls.length).toBe(requests);
+    // The session was checked with the server again behind the lock.
+    const checks = fetchMock.mock.calls
+      .slice(requests)
+      .filter(([url]) => String(url).endsWith("/api/v1/auth/me"));
+    expect(checks).toHaveLength(1);
+  });
+
+  it("goes to the sign-in when the server refuses the session after a long trip", async () => {
+    const onChange = captureAppState();
+    const start = await openHome();
+
+    withReader(waiting());
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { status: 401 }));
+    await act(async () => onChange("background"));
+    jest.setSystemTime(start + 35 * 1000);
+    await act(async () => onChange("active"));
+
+    expect(
+      await screen.findByText("Sua sessão expirou. Entre novamente."),
+    ).toBeOnTheScreen();
+    expect(secureStore.__data.size).toBe(0);
   });
 
   it("does not lock after a long trip while the unlock is off", async () => {
@@ -456,6 +474,85 @@ describe("Lock after the background, more cases", () => {
     expectHome();
     expect(screen.queryByText("Toque no sensor para entrar.")).toBeNull();
     expect(reader.authenticateAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe("Privacy cover outside the foreground", () => {
+  const cover = () => screen.queryByTestId("privacy-cover");
+
+  async function openHome({ unlockOn = true } = {}) {
+    await seedSession({ unlockOn });
+    withReader(Promise.resolve({ success: true }));
+    fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+    jest.useFakeTimers({ advanceTimers: true });
+    const start = new Date(2026, 11, 10, 9, 0).getTime();
+    jest.setSystemTime(start);
+    await openApp();
+    await waitFor(expectHome);
+    return start;
+  }
+
+  it("covers the content as soon as the app goes to the background", async () => {
+    const onChange = captureAppState();
+    await openHome();
+
+    await act(async () => onChange("background"));
+
+    expect(cover()).toBeOnTheScreen();
+    expect(screen.queryByText("Olá, Fernanda")).not.toBeOnTheScreen();
+    expect(
+      screen.queryByRole("button", { name: /^Perfil de / }),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("covers the content while the app is inactive", async () => {
+    const onChange = captureAppState();
+    await openHome();
+
+    await act(async () => onChange("inactive"));
+
+    expect(cover()).toBeOnTheScreen();
+    expect(screen.queryByText("Olá, Fernanda")).not.toBeOnTheScreen();
+  });
+
+  it("brings the content back after a short trip", async () => {
+    const onChange = captureAppState();
+    const start = await openHome();
+
+    await act(async () => onChange("background"));
+    jest.setSystemTime(start + 20 * 1000);
+    await act(async () => onChange("active"));
+
+    expect(cover()).not.toBeOnTheScreen();
+    expectHome();
+  });
+
+  it("shows the lock screen after a long trip", async () => {
+    const onChange = captureAppState();
+    const start = await openHome();
+
+    withReader(waiting());
+    fetchMock.mockResolvedValueOnce(jsonResponse(manager));
+    await act(async () => onChange("background"));
+    jest.setSystemTime(start + 35 * 1000);
+    await act(async () => onChange("active"));
+
+    expect(
+      await screen.findByText("Toque no sensor para entrar."),
+    ).toBeOnTheScreen();
+    expect(cover()).not.toBeOnTheScreen();
+    expect(
+      screen.queryByRole("button", { name: /^Perfil de / }),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("shows no cover while the unlock is off", async () => {
+    const onChange = captureAppState();
+    await openHome({ unlockOn: false });
+
+    await act(async () => onChange("background"));
+
+    expect(cover()).not.toBeOnTheScreen();
   });
 });
 

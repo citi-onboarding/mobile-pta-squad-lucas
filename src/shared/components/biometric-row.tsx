@@ -10,22 +10,22 @@ import { Icon } from "./icon";
 import { SwitchTrack } from "./switch-track";
 import { useSelectedTheme } from "./theme";
 
+const messages = {
+  notConfirmed: "Não foi possível confirmar a digital.",
+  notSaved: "Não foi possível salvar a escolha.",
+} as const;
+
 /**
  * "Desbloqueio por digital" on the profile card. Off until the owner turns it
  * on, and turning it on reads the fingerprint first, so it is never on for a
  * reader that does not work. Turning it off asks for nothing. Hidden where
  * there is no reader or no fingerprint enrolled, and on web.
  */
-export function BiometricRow({
-  onLocksOnExitChange,
-}: {
-  /** Whether "Sair" now locks the app (the switch is offered and on). */
-  onLocksOnExitChange?: (locks: boolean) => void;
-}) {
+export function BiometricRow() {
   const [available, setAvailable] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   // Navy on the light amber tile; white on the dark one, where navy disappears.
   const dark = useSelectedTheme() === "dark";
 
@@ -44,31 +44,31 @@ export function BiometricRow({
     };
   }, []);
 
-  useEffect(() => {
-    onLocksOnExitChange?.(available && enabled);
-  }, [available, enabled, onLocksOnExitChange]);
-
   if (!available) return null;
 
   const toggle = async () => {
     if (confirming) return;
     haptics.select();
-    setFailed(false);
-    if (enabled) {
-      setEnabled(false);
-      await biometricPreference.write(false);
+    setProblem(null);
+    if (!enabled) {
+      setConfirming(true);
+      const outcome = await biometrics.authenticate();
+      setConfirming(false);
+      if (outcome !== "success") {
+        // A cancel is the owner's choice; only a failure is worth a word.
+        setProblem(outcome === "error" ? messages.notConfirmed : null);
+        return;
+      }
+    }
+    // The switch moves only once the device has kept the choice.
+    const next = !enabled;
+    try {
+      await biometricPreference.write(next);
+    } catch {
+      setProblem(messages.notSaved);
       return;
     }
-    setConfirming(true);
-    const outcome = await biometrics.authenticate();
-    setConfirming(false);
-    if (outcome !== "success") {
-      // A cancel is the owner's choice; only a failure is worth a word.
-      setFailed(outcome === "error");
-      return;
-    }
-    setEnabled(true);
-    await biometricPreference.write(true);
+    setEnabled(next);
   };
 
   return (
@@ -101,12 +101,12 @@ export function BiometricRow({
           </Text>
           <SwitchTrack on={enabled} />
         </View>
-        {failed ? (
+        {problem ? (
           <Text
             accessibilityLiveRegion="polite"
             className="ml-11 font-medium text-meta text-danger"
           >
-            Não foi possível confirmar a digital.
+            {problem}
           </Text>
         ) : null}
       </Pressable>
